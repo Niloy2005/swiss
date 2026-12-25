@@ -38,6 +38,7 @@ import app.swiss.core.designsystem.components.InkButton
 import app.swiss.core.designsystem.components.InkButtonStyle
 import app.swiss.core.designsystem.components.InkCard
 import app.swiss.core.designsystem.components.InkChip
+import app.swiss.core.designsystem.components.InkDatePickerField
 import app.swiss.core.designsystem.components.InkScaffold
 import app.swiss.core.designsystem.components.InkTextField
 import app.swiss.core.designsystem.components.SectionHeader
@@ -57,6 +58,9 @@ import app.swiss.feature.split.domain.SplitSettlementInput
 import app.swiss.feature.split.domain.SplitShareInput
 import kotlinx.coroutines.launch
 import java.time.Clock
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToLong
@@ -449,6 +453,7 @@ fun SplitExpenseEditScreen(
     var amountText by remember { mutableStateOf("") }
     var paidById by remember { mutableStateOf<Long?>(null) }
     var mode by remember { mutableStateOf(SplitMode.EQUAL) }
+    var selectedDate by remember { mutableStateOf(LocalDate.now(clock)) }
     val selectedParticipants = remember { mutableStateMapOf<Long, Boolean>() }
     val customAmounts = remember { mutableStateMapOf<Long, String>() }
 
@@ -468,6 +473,7 @@ fun SplitExpenseEditScreen(
                 amountText = String.format(Locale.US, "%.2f", exp.amountMinor / 100.0)
                 paidById = exp.paidByMemberId
                 mode = SplitMode.fromCode(exp.modeCode)
+                selectedDate = Instant.ofEpochMilli(exp.occurredAt).atZone(ZoneId.systemDefault()).toLocalDate()
                 selectedParticipants.keys.forEach { selectedParticipants[it] = false }
                 shares.forEach { s ->
                     selectedParticipants[s.memberId] = true
@@ -506,6 +512,11 @@ fun SplitExpenseEditScreen(
                 label = "Total amount",
                 placeholder = "0.00",
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            )
+            InkDatePickerField(
+                label = "Date",
+                selectedDate = selectedDate,
+                onDateSelected = { selectedDate = it },
             )
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("PAID BY", style = SwissTheme.typography.label, color = colors.inkMuted)
@@ -569,6 +580,11 @@ fun SplitExpenseEditScreen(
                         customSharesMap
                     }
                     scope.launch {
+                        val occurredMillis = if (selectedDate == LocalDate.now(clock) && expenseId == null) {
+                            clock.millis()
+                        } else {
+                            selectedDate.atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+                        }
                         repository.saveExpense(
                             SplitExpenseEntity(
                                 id = expenseId ?: 0L,
@@ -577,7 +593,7 @@ fun SplitExpenseEditScreen(
                                 amountMinor = totalMinor,
                                 paidByMemberId = payer,
                                 modeCode = mode.code,
-                                occurredAt = clock.millis(),
+                                occurredAt = occurredMillis,
                             ),
                             shares,
                         )

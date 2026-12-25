@@ -49,6 +49,7 @@ import app.swiss.core.designsystem.components.InkButton
 import app.swiss.core.designsystem.components.InkButtonStyle
 import app.swiss.core.designsystem.components.InkCard
 import app.swiss.core.designsystem.components.InkChip
+import app.swiss.core.designsystem.components.InkDatePickerField
 import app.swiss.core.designsystem.components.InkScaffold
 import app.swiss.core.designsystem.components.InkTextField
 import app.swiss.core.designsystem.components.ProgressBar
@@ -499,6 +500,7 @@ fun TxnEditScreen(
     var amountText by remember { mutableStateOf("") }
     var selectedAccountId by remember { mutableStateOf<Long?>(null) }
     var selectedCategoryId by remember { mutableStateOf<Long?>(null) }
+    var selectedDate by remember { mutableStateOf(LocalDate.now(clock)) }
     var note by remember { mutableStateOf("") }
 
     LaunchedEffect(txnId) {
@@ -509,6 +511,7 @@ fun TxnEditScreen(
                 amountText = String.format(Locale.US, "%.2f", it.amountMinor / 100.0)
                 selectedAccountId = it.accountId
                 selectedCategoryId = it.categoryId
+                selectedDate = Instant.ofEpochMilli(it.occurredAt).atZone(ZoneId.systemDefault()).toLocalDate()
                 note = it.note.orEmpty()
             }
         }
@@ -575,6 +578,11 @@ fun TxnEditScreen(
                     }
                 }
             }
+            InkDatePickerField(
+                label = "Date",
+                selectedDate = selectedDate,
+                onDateSelected = { selectedDate = it },
+            )
             InkTextField(
                 value = note,
                 onValueChange = { note = it },
@@ -589,12 +597,18 @@ fun TxnEditScreen(
                     val accId = selectedAccountId ?: return@InkButton
                     val catId = selectedCategoryId ?: return@InkButton
                     scope.launch {
+                        val zone = ZoneId.systemDefault()
+                        val occurredMillis = if (selectedDate == LocalDate.now(clock) && existing == null) {
+                            clock.millis()
+                        } else {
+                            selectedDate.atTime(12, 0).atZone(zone).toInstant().toEpochMilli()
+                        }
                         val base = existing ?: TransactionEntity(
                             amountMinor = amt,
                             kindCode = kind.code,
                             accountId = accId,
                             categoryId = catId,
-                            occurredAt = clock.millis(),
+                            occurredAt = occurredMillis,
                         )
                         repository.saveTransaction(
                             base.copy(
@@ -602,6 +616,7 @@ fun TxnEditScreen(
                                 kindCode = kind.code,
                                 accountId = accId,
                                 categoryId = catId,
+                                occurredAt = occurredMillis,
                                 note = note.trim().takeIf { it.isNotEmpty() },
                             ),
                         )
