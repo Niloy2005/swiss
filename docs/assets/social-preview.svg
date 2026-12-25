@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" fill="none">
+  <rect width="1280" height="640" fill="#F5F2EA"/>
+  <rect x="36" y="36" width="1208" height="568" rx="24" stroke="#D9D4C7" stroke-width="2"/>
+
+  <!-- Top hairline metadata -->
+  <text x="96" y="106" fill="#6B6760" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="18" letter-spacing="3">INK &amp; PAPER · ANDROID WORKSPACE</text>
+  <line x1="96" y1="130" x2="1184" y2="130" stroke="#D9D4C7" stroke-width="1.5"/>
+
+  <!-- Swiss "+" mark -->
+  <rect x="96" y="198" width="136" height="136" rx="30" fill="#1A1A1A"/>
+  <rect x="152" y="226" width="24" height="80" rx="4" fill="#F5F2EA"/>
+  <rect x="124" y="254" width="80" height="24" rx="4" fill="#F5F2EA"/>
+
+  <!-- Editorial Title & Tagline -->
+  <text x="276" y="264" fill="#1A1A1A" font-family="Georgia, 'Times New Roman', serif" font-size="84" letter-spacing="-2">Swiss</text>
+  <text x="276" y="318" fill="#6B6760" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="28">12 everyday tools in one 100% offline monochrome app.</text>
+
+  <!-- Bottom hairline & badges -->
+  <line x1="96" y1="446" x2="1184" y2="446" stroke="#D9D4C7" stroke-width="1.5"/>
+
+  <g transform="translate(96, 488)">
+    <rect width="188" height="44" rx="22" fill="#1A1A1A"/>
+    <text x="94" y="28" fill="#F5F2EA" font-family="system-ui, sans-serif" font-size="16" font-weight="600" text-anchor="middle">100% OFFLINE</text>
+
+    <rect x="206" width="184" height="44" rx="22" fill="#FFFFFF" stroke="#D9D4C7" stroke-width="1.5"/>
+    <text x="298" y="28" fill="#1A1A1A" font-family="system-ui, sans-serif" font-size="16" text-anchor="middle">~2.2 MB APK</text>
+
+    <rect x="408" width="216" height="44" rx="22" fill="#FFFFFF" stroke="#D9D4C7" stroke-width="1.5"/>
+    <text x="516" y="28" fill="#1A1A1A" font-family="system-ui, sans-serif" font-size="16" text-anchor="middle">ZERO INTERNET</text>
+
+    <rect x="642" width="226" height="44" rx="22" fill="#FFFFFF" stroke="#D9D4C7" stroke-width="1.5"/>
+    <text x="755" y="28" fill="#1A1A1A" font-family="system-ui, sans-serif" font-size="16" text-anchor="middle">KOTLIN + COMPOSE</text>
+
+    <text x="1088" y="28" fill="#6B6760" font-family="monospace" font-size="16" text-anchor="end">github.com/Niloy2005/swiss</text>
+  </g>
+</svg>
