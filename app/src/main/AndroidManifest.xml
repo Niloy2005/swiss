@@ -35,6 +35,14 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
         </activity>
 
         <activity
@@ -58,7 +66,53 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
                 <action android:name="android.intent.action.TIME_SET" />
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
             </intent-filter>
+        </receiver>
+
+        <service
+            android:name=".core.tile.SwissTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_stat_swiss"
+            android:label="@string/tile_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <!-- 8 Monochrome Home Screen Widgets -->
+        <receiver android:name=".feature.widgets.DailyPulseWidget" android:exported="true" android:label="Swiss · Daily Pulse">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_daily_pulse_info" />
+        </receiver>
+        <receiver android:name=".feature.widgets.SpendRingWidget" android:exported="true" android:label="Swiss · Spend Ring">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_spend_ring_info" />
+        </receiver>
+        <receiver android:name=".feature.widgets.QuickSpendWidget" android:exported="true" android:label="Swiss · Quick Spend">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_quick_spend_info" />
+        </receiver>
+        <receiver android:name=".feature.widgets.HabitDotsWidget" android:exported="true" android:label="Swiss · Habit Dots">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_habit_dots_info" />
+        </receiver>
+        <receiver android:name=".feature.widgets.TopTaskWidget" android:exported="true" android:label="Swiss · Top Task">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_top_task_info" />
+        </receiver>
+        <receiver android:name=".feature.widgets.FocusDialWidget" android:exported="true" android:label="Swiss · Focus Dial">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_focus_dial_info" />
+        </receiver>
+        <receiver android:name=".feature.widgets.CountdownWidget" android:exported="true" android:label="Swiss · Countdown">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_countdown_info" />
+        </receiver>
+        <receiver android:name=".feature.widgets.QuickDockWidget" android:exported="true" android:label="Swiss · Quick Dock">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_quick_dock_info" />
         </receiver>
 
         <provider

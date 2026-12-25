@@ -66,6 +66,7 @@ import java.time.Clock
 fun QrScreen(
     repository: QrRepository,
     clock: Clock,
+    initialPayload: String? = null,
     onBack: () -> Unit,
 ) {
     val history by repository.observeAll().collectAsStateWithLifecycle(initialValue = emptyList())
@@ -74,9 +75,11 @@ fun QrScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val colors = SwissTheme.colors
 
-    var tab by remember { mutableStateOf(QrType.TEXT) }
-    var textInput by remember { mutableStateOf("") }
-    var urlInput by remember { mutableStateOf("") }
+    val startsWithUrl = initialPayload?.startsWith("http://", ignoreCase = true) == true ||
+        initialPayload?.startsWith("https://", ignoreCase = true) == true
+    var tab by remember { mutableStateOf(if (startsWithUrl) QrType.URL else QrType.TEXT) }
+    var textInput by remember { mutableStateOf(if (!startsWithUrl) initialPayload.orEmpty() else "") }
+    var urlInput by remember { mutableStateOf(if (startsWithUrl) initialPayload.orEmpty() else "") }
     var upiVpa by remember { mutableStateOf("") }
     var upiName by remember { mutableStateOf("") }
     var upiAmount by remember { mutableStateOf("") }

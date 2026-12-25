@@ -71,10 +71,12 @@ import app.swiss.core.money.MoneyFormatter
 import app.swiss.core.notify.ReminderPermissions
 import app.swiss.core.security.BiometricGate
 import app.swiss.core.settings.AppSettingsSnapshot
+import app.swiss.core.settings.QuickTileAction
 import app.swiss.core.settings.Settings
 import kotlinx.coroutines.launch
 import java.time.Clock
 import java.time.LocalDate
+import java.time.YearMonth
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -84,6 +86,7 @@ fun SettingsScreen(
     backupRepository: BackupRepository,
     clock: Clock,
     onCustomizeHome: () -> Unit,
+    onOpenWrapped: (String) -> Unit,
     onBack: () -> Unit,
 ) {
     val colors = SwissTheme.colors
@@ -379,7 +382,7 @@ fun SettingsScreen(
 
                 item(key = "home") {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        SectionHeader(title = "Home")
+                        SectionHeader(title = "Home & Shortcuts")
                         InkCard(modifier = Modifier.fillMaxWidth(), onClick = onCustomizeHome) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -391,6 +394,33 @@ fun SettingsScreen(
                                 }
                                 Icon(SwissIcons.ChevronRight, null, tint = colors.inkMuted, modifier = Modifier.size(18.dp))
                             }
+                        }
+                        InkCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = { onOpenWrapped(YearMonth.now(clock).toString()) },
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text("Monthly Wrapped", style = SwissTheme.typography.title, color = colors.ink)
+                                    Text("4-slide recap of pulse, spend, focus, and execution", style = SwissTheme.typography.bodySmall, color = colors.inkMuted)
+                                }
+                                Icon(SwissIcons.ChevronRight, null, tint = colors.inkMuted, modifier = Modifier.size(18.dp))
+                            }
+                        }
+                        InkCard(modifier = Modifier.fillMaxWidth()) {
+                            Text("Quick Settings Tile", style = SwissTheme.typography.title, color = colors.ink)
+                            Spacer(Modifier.height(4.dp))
+                            Text("Action when tapping the Swiss Quick Settings tile", style = SwissTheme.typography.bodySmall, color = colors.inkMuted)
+                            Spacer(Modifier.height(10.dp))
+                            SegmentedToggle(
+                                options = QuickTileAction.entries,
+                                selected = snapshot.quickTileAction,
+                                labelOf = { it.label },
+                                onSelect = { settings.setQuickTileAction(it) },
+                            )
                         }
                     }
                 }

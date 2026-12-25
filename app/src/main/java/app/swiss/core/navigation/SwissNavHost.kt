@@ -44,6 +44,7 @@ import app.swiss.feature.tasks.ui.TaskEditScreen
 import app.swiss.feature.tasks.ui.TasksScreen
 import app.swiss.feature.vault.ui.VaultEditScreen
 import app.swiss.feature.vault.ui.VaultScreen
+import app.swiss.feature.wrapped.ui.MonthlyWrappedScreen
 
 @Composable
 fun SwissNavHost(
@@ -91,6 +92,7 @@ fun SwissNavHost(
                 backupRepository = container.backupRepository,
                 clock = container.clock,
                 onCustomizeHome = { navigator.push(Route.CustomizeHome) },
+                onOpenWrapped = { ym -> navigator.push(Route.MonthlyWrapped(ym)) },
                 onBack = { navigator.pop() },
             )
 
@@ -250,11 +252,16 @@ fun SwissNavHost(
                 onBack = { navigator.pop() },
             )
 
-            Route.Qr -> QrScreen(
-                repository = container.qrRepository,
-                clock = container.clock,
-                onBack = { navigator.pop() },
-            )
+            Route.Qr -> {
+                val initialPayload = container.pendingQrPayload
+                if (initialPayload != null) container.pendingQrPayload = null
+                QrScreen(
+                    repository = container.qrRepository,
+                    clock = container.clock,
+                    initialPayload = initialPayload,
+                    onBack = { navigator.pop() },
+                )
+            }
 
             Route.Calculators -> CalculatorsScreen(
                 settings = settingsSnapshot,
@@ -287,6 +294,13 @@ fun SwissNavHost(
                 tallyId = route.id,
                 repository = container.tallyRepository,
                 clock = container.clock,
+                onBack = { navigator.pop() },
+            )
+
+            is Route.MonthlyWrapped -> MonthlyWrappedScreen(
+                yearMonthRaw = route.yearMonth,
+                container = container,
+                settings = settingsSnapshot,
                 onBack = { navigator.pop() },
             )
 

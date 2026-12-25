@@ -11,6 +11,17 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 
+enum class QuickTileAction(val code: String, val label: String) {
+    QUICK_SPEND("spend", "Quick Spend"),
+    FOCUS("focus", "Focus Timer"),
+    NEW_TASK("task", "New Task");
+
+    companion object {
+        fun fromCode(code: String?): QuickTileAction =
+            entries.firstOrNull { it.code == code } ?: QUICK_SPEND
+    }
+}
+
 data class AppSettingsSnapshot(
     val palette: ThemePalette = ThemePalette.PAPER,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
@@ -25,6 +36,7 @@ data class AppSettingsSnapshot(
     val focusReminderMode: ReminderMode = ReminderMode.NOTIFICATION,
     val appLockEnabled: Boolean = false,
     val appLockTimeoutSec: Int = 0,
+    val quickTileAction: QuickTileAction = QuickTileAction.QUICK_SPEND,
     val homeLayout: HomeLayout = HomeLayout(),
 )
 
@@ -55,6 +67,7 @@ class Settings(context: Context) {
         focusReminderMode = ReminderMode.fromCode(prefs.getString(KEY_FOCUS_REMINDER_MODE, null)),
         appLockEnabled = prefs.getBoolean(KEY_LOCK_ENABLED, false),
         appLockTimeoutSec = prefs.getInt(KEY_LOCK_TIMEOUT_SEC, 0),
+        quickTileAction = QuickTileAction.fromCode(prefs.getString(KEY_QUICK_TILE, null)),
         homeLayout = HomeLayout.decode(
             orderCsv = prefs.getString(KEY_HOME_ORDER, null),
             pinnedCsv = prefs.getString(KEY_HOME_PINNED, null),
@@ -112,6 +125,10 @@ class Settings(context: Context) {
 
     fun setAppLockTimeoutSec(seconds: Int) {
         prefs.edit().putInt(KEY_LOCK_TIMEOUT_SEC, seconds.coerceAtLeast(0)).apply()
+    }
+
+    fun setQuickTileAction(action: QuickTileAction) {
+        prefs.edit().putString(KEY_QUICK_TILE, action.code).apply()
     }
 
     fun exportBackupMap(): Map<String, String> {
@@ -176,6 +193,7 @@ class Settings(context: Context) {
         const val KEY_FOCUS_REMINDER_MODE = "focus.reminderMode"
         const val KEY_LOCK_ENABLED = "lock.enabled"
         const val KEY_LOCK_TIMEOUT_SEC = "lock.timeoutSec"
+        const val KEY_QUICK_TILE = "tile.action"
         const val KEY_HOME_ORDER = "home.order"
         const val KEY_HOME_PINNED = "home.pinned"
         const val KEY_HOME_HIDDEN = "home.hidden"

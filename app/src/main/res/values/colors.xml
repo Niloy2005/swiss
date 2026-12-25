@@ -1,0 +1,8 @@
+<resources>
+    <color name="widget_bg">#FBF9F4</color>
+    <color name="widget_hairline">#D9D4C7</color>
+    <color name="widget_ink">#1A1A1A</color>
+    <color name="widget_muted">#6B6760</color>
+    <color name="widget_inverse_bg">#1A1A1A</color>
+    <color name="widget_inverse_ink">#F5F2EA</color>
+</resources>

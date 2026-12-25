@@ -37,6 +37,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.swiss.core.cards.StoryCardRenderer
 import app.swiss.core.designsystem.SwissTheme
 import app.swiss.core.designsystem.components.EmptyState
 import app.swiss.core.designsystem.components.InkButton
@@ -134,18 +135,36 @@ fun HabitsScreen(
                                             color = SwissTheme.colors.inkMuted,
                                         )
                                     }
-                                    InkButton(
-                                        text = "Share",
-                                        style = InkButtonStyle.TEXT,
-                                        onClick = {
-                                            val shareText = "${habit.name} — ${stats.current}-day streak, best ${stats.best}. Tracked offline with Swiss."
-                                            val intent = Intent(Intent.ACTION_SEND).apply {
-                                                type = "text/plain"
-                                                putExtra(Intent.EXTRA_TEXT, shareText)
-                                            }
-                                            context.startActivity(Intent.createChooser(intent, "Share streak"))
-                                        },
-                                    )
+                                    val cardColors = SwissTheme.colors
+                                    Row {
+                                        InkButton(
+                                            text = "Card",
+                                            style = InkButtonStyle.TEXT,
+                                            onClick = {
+                                                StoryCardRenderer.shareHabitStreak(
+                                                    context = context,
+                                                    colors = cardColors,
+                                                    habitName = habit.name,
+                                                    currentStreak = stats.current,
+                                                    bestStreak = stats.best,
+                                                    weeklyRatePercent = stats.weeklyRatePercent,
+                                                    last7Kinds = last7Days.map { map[it] },
+                                                )
+                                            },
+                                        )
+                                        InkButton(
+                                            text = "Text",
+                                            style = InkButtonStyle.TEXT,
+                                            onClick = {
+                                                val shareText = "${habit.name} — ${stats.current}-day streak, best ${stats.best}. Tracked offline with Swiss."
+                                                val intent = Intent(Intent.ACTION_SEND).apply {
+                                                    type = "text/plain"
+                                                    putExtra(Intent.EXTRA_TEXT, shareText)
+                                                }
+                                                context.startActivity(Intent.createChooser(intent, "Share streak"))
+                                            },
+                                        )
+                                    }
                                 }
 
                                 Spacer(Modifier.height(14.dp))

@@ -12,7 +12,7 @@ Swiss is a single-module (`:app`) native Android application written in **Kotlin
 - **Reminders:** `AlarmManager` (`setExactAndAllowWhileIdle` for notifications, `setAlarmClock` for Doze-exempt alarms), `ReminderReceiver`, lock-screen `AlarmActivity`, and `BootReceiver`
 - **Security:** Android Keystore AES-256-GCM (`Crypto.kt`), `BiometricPrompt` (`BiometricGate.kt`), `FLAG_SECURE` window protection, and 30-second sensitive clipboard auto-clear
 - **QR Generation:** Pure-Java ZXing `core` (`QRCodeWriter`) rendered directly to Canvas and 1024px PNG via `FileProvider`
-- **Backup & Export:** Platform `org.json` for local JSON backup/restore and RFC-4180 CSV export via Storage Access Framework (SAF)
+- **Widgets, Tile & Cards:** Classic `RemoteViews` (8 monochrome home screen widgets, zero Glance overhead), Android `TileService`, static launcher shortcuts, `ACTION_SEND` Share-to-Swiss, and pure `Canvas`/`Bitmap` 1080×1920 PNG story cards.
 
 ## Package Layout
 

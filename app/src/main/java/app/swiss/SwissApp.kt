@@ -36,6 +36,9 @@ class AppContainer(context: Context) {
     val settings: Settings by lazy { Settings(appContext) }
     val database: SwissDatabase by lazy { SwissDatabase.build(appContext) }
 
+    @Volatile
+    var pendingQrPayload: String? = null
+
     val reminderScheduler: ReminderScheduler by lazy {
         AlarmReminderScheduler(
             context = appContext,

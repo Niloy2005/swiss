@@ -42,6 +42,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.swiss.core.cards.StoryCardRenderer
 import app.swiss.core.designsystem.SwissTheme
 import app.swiss.core.designsystem.components.EmptyState
 import app.swiss.core.designsystem.components.Hairline
@@ -297,30 +298,61 @@ fun SpendScreen(
                                     modifier = Modifier.weight(1f),
                                 )
                                 InkButton(
-                                    text = "Share Receipt",
+                                    text = "Receipt Card",
                                     onClick = {
-                                        val receipt = buildString {
-                                            appendLine("Swiss Spend Receipt · $monthLabel")
-                                            appendLine("Spent: ${MoneyFormatter.format(summary.spentMinor, settings.currency, false)}")
-                                            appendLine("Income: ${MoneyFormatter.format(summary.incomeMinor, settings.currency, false)}")
-                                            appendLine("Net: ${MoneyFormatter.format(summary.netMinor, settings.currency, false)}")
-                                            if (summary.topCategories.isNotEmpty()) {
-                                                appendLine("\nTop Categories:")
-                                                summary.topCategories.forEach {
-                                                    appendLine("- ${it.name}: ${MoneyFormatter.format(it.totalMinor, settings.currency, false)}")
-                                                }
-                                            }
-                                        }
-                                        val intent = Intent(Intent.ACTION_SEND).apply {
-                                            type = "text/plain"
-                                            putExtra(Intent.EXTRA_TEXT, receipt)
-                                        }
-                                        context.startActivity(Intent.createChooser(intent, "Share receipt"))
+                                        val maxCat = summary.topCategories.maxOfOrNull { it.totalMinor }?.coerceAtLeast(1L) ?: 1L
+                                        val budgetRatio = if (settings.monthlyBudgetMinor > 0L) {
+                                            summary.spentMinor.toFloat() / settings.monthlyBudgetMinor.toFloat()
+                                        } else null
+                                        val left = summary.budgetLeftMinor
+                                        val budgetLbl = if (left != null && settings.monthlyBudgetMinor > 0L) {
+                                            if (left >= 0L) "${MoneyFormatter.format(left, settings.currency, settings.hideAmounts)} left"
+                                            else "${MoneyFormatter.format(abs(left), settings.currency, settings.hideAmounts)} over budget"
+                                        } else null
+                                        StoryCardRenderer.shareSpendReceipt(
+                                            context = context,
+                                            colors = colors,
+                                            monthLabel = monthLabel,
+                                            spentText = MoneyFormatter.format(summary.spentMinor, settings.currency, settings.hideAmounts),
+                                            incomeText = "+${MoneyFormatter.format(summary.incomeMinor, settings.currency, settings.hideAmounts)}",
+                                            netText = MoneyFormatter.format(summary.netMinor, settings.currency, settings.hideAmounts),
+                                            budgetRatio = budgetRatio,
+                                            budgetLabel = budgetLbl,
+                                            topCategories = summary.topCategories.map {
+                                                it.name to MoneyFormatter.format(it.totalMinor, settings.currency, settings.hideAmounts)
+                                            },
+                                            categoryRatios = summary.topCategories.map { it.totalMinor.toFloat() / maxCat.toFloat() },
+                                        )
                                     },
                                     style = InkButtonStyle.OUTLINE,
                                     modifier = Modifier.weight(1f),
                                 )
                             }
+                            Spacer(Modifier.height(8.dp))
+                            InkButton(
+                                text = "Share Text Receipt",
+                                onClick = {
+                                    val receipt = buildString {
+                                        appendLine("Swiss Spend Receipt · $monthLabel")
+                                        appendLine("Spent: ${MoneyFormatter.format(summary.spentMinor, settings.currency, settings.hideAmounts)}")
+                                        appendLine("Income: ${MoneyFormatter.format(summary.incomeMinor, settings.currency, settings.hideAmounts)}")
+                                        appendLine("Net: ${MoneyFormatter.format(summary.netMinor, settings.currency, settings.hideAmounts)}")
+                                        if (summary.topCategories.isNotEmpty()) {
+                                            appendLine("\nTop Categories:")
+                                            summary.topCategories.forEach {
+                                                appendLine("- ${it.name}: ${MoneyFormatter.format(it.totalMinor, settings.currency, settings.hideAmounts)}")
+                                            }
+                                        }
+                                    }
+                                    val intent = Intent(Intent.ACTION_SEND).apply {
+                                        type = "text/plain"
+                                        putExtra(Intent.EXTRA_TEXT, receipt)
+                                    }
+                                    context.startActivity(Intent.createChooser(intent, "Share receipt"))
+                                },
+                                style = InkButtonStyle.TEXT,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
                         }
                     }
                 } else {

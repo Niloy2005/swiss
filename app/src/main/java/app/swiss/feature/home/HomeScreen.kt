@@ -32,12 +32,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.swiss.AppContainer
+import app.swiss.core.cards.StoryCardRenderer
 import app.swiss.core.data.Mood
 import app.swiss.core.designsystem.SwissTheme
+import app.swiss.core.designsystem.components.InkButton
+import app.swiss.core.designsystem.components.InkButtonStyle
 import app.swiss.core.designsystem.components.InkCard
 import app.swiss.core.designsystem.components.InkChip
 import app.swiss.core.designsystem.components.InkIconButton
@@ -70,6 +74,7 @@ fun HomeScreen(
     onNavigate: (Route) -> Unit,
 ) {
     val colors = SwissTheme.colors
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val clock = container.clock
     val zone = ZoneId.systemDefault()
@@ -260,6 +265,35 @@ fun HomeScreen(
                     if (inspectedDotText != null) {
                         Spacer(Modifier.height(8.dp))
                         Text(inspectedDotText!!, style = SwissTheme.typography.bodySmall, color = colors.inkMuted)
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        InkButton(
+                            text = "Snapshot Card",
+                            style = InkButtonStyle.OUTLINE,
+                            onClick = {
+                                StoryCardRenderer.shareDailySnapshot(
+                                    context = context,
+                                    colors = colors,
+                                    dateLabel = todayLabel,
+                                    moodLabel = todayMood?.label,
+                                    tasksSummary = subtitles[ToolId.TASKS] ?: "All clear",
+                                    habitsSummary = subtitles[ToolId.HABITS] ?: "0/0 done today",
+                                    focusSummary = subtitles[ToolId.FOCUS] ?: "0m today",
+                                    spendSummary = subtitles[ToolId.SPEND] ?: MoneyFormatter.format(0L, settings.currency, settings.hideAmounts),
+                                )
+                            },
+                            modifier = Modifier.weight(1f),
+                        )
+                        InkButton(
+                            text = "Monthly Wrapped",
+                            style = InkButtonStyle.OUTLINE,
+                            onClick = { onNavigate(Route.MonthlyWrapped(YearMonth.from(today).toString())) },
+                            modifier = Modifier.weight(1f),
+                        )
                     }
                 }
             }

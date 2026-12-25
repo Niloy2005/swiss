@@ -66,6 +66,9 @@ No ads. No accounts. No trackers. No Firebase. **Zero `INTERNET` permission** �
 - **Editorial Typography** using system Serif headlines, Sans body copy, and tabular numerals (`tnum`) so timers and amounts never jitter — zero bundled font bloat.
 - **Fluid Motion** with subtle press feedback (`0.97` scale), strong ease-out transitions, interruptible 1:1 swipe-to-delete, and automatic reduced-motion support.
 - **Daily Vibe & Custom Home Grid** — 1-tap mood strip (*Locked in / Chill / Tired / Stressed*) with 7-day dot log, pin up to 3 tools, hide or reorder tools, **Global Cross-Tool Search**, **Hide Amounts** privacy mode, **Biometric App Lock**, and **Local JSON Backup / Restore**.
+- **8 Monochrome Home Screen Widgets** — *Daily Pulse (`4×2`)*, *Spend Ring (`2×2`)*, *Quick Spend (`4×1`)*, *Habit Dots (`2×2`)*, *Top Task (`2×2` with Mark Done)*, *Focus Dial (`2×2`)*, *Countdown (`2×1`)*, and *Quick Dock (`4×1`)*.
+- **1080×1920 PNG Story Cards & Monthly Wrapped** — Export pure-Canvas monochrome PNG cards for your **Spend Receipt**, **Habit Streak**, **Daily Snapshot**, or 4-slide **Monthly Wrapped** recap.
+- **Quick Entry Everywhere** — 4 launcher **App Shortcuts**, **Share-to-Swiss** (Save as Note / Add as Task / Generate QR), and a configurable **Quick Settings Tile**.
 
 ---
 
