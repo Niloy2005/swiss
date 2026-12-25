@@ -31,20 +31,17 @@ Native Kotlin &amp; Jetpack Compose · Zero ads, zero trackers, zero `INTERNET` 
 <a id="screenshots"></a>
 ## Screenshots
 
-> Add phone screenshots (`home.png`, `spend.png`, `tasks.png`, `wrapped.png`) into `docs/screenshots/` and uncomment the table below.
-
-<!--
 <div align="center">
   <table>
     <tr>
-      <td align="center"><img src="docs/screenshots/home.png" alt="Home & Daily Vibe" width="210" /><br /><sub>Home &amp; Daily Vibe</sub></td>
-      <td align="center"><img src="docs/screenshots/tasks.png" alt="Tasks & Alarms" width="210" /><br /><sub>Tasks &amp; Alarms</sub></td>
-      <td align="center"><img src="docs/screenshots/spend.png" alt="Spend Tracker" width="210" /><br /><sub>Spend Tracker</sub></td>
-      <td align="center"><img src="docs/screenshots/wrapped.png" alt="Monthly Wrapped" width="210" /><br /><sub>Monthly Wrapped</sub></td>
+      <td align="center"><img src="docs/screenshots/home.png" alt="Home & Daily Vibe" width="168" /><br /><sub><b>Home &amp; Daily Vibe</b></sub></td>
+      <td align="center"><img src="docs/screenshots/tools.png" alt="All 12 Tools" width="168" /><br /><sub><b>All 12 Tools</b></sub></td>
+      <td align="center"><img src="docs/screenshots/spend.png" alt="Spend Tracker" width="168" /><br /><sub><b>Spend Tracker</b></sub></td>
+      <td align="center"><img src="docs/screenshots/subscriptions.png" alt="Subscriptions & Alarms" width="168" /><br /><sub><b>Subscriptions &amp; Alarms</b></sub></td>
+      <td align="center"><img src="docs/screenshots/tasks.png" alt="Tasks" width="168" /><br /><sub><b>Task Reminders</b></sub></td>
     </tr>
   </table>
 </div>
--->
 
 ---
 
