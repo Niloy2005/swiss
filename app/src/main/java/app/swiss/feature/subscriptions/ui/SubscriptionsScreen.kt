@@ -1,0 +1,362 @@
+package app.swiss.feature.subscriptions.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.swiss.core.designsystem.SwissTheme
+import app.swiss.core.designsystem.components.EmptyState
+import app.swiss.core.designsystem.components.InkButton
+import app.swiss.core.designsystem.components.InkButtonStyle
+import app.swiss.core.designsystem.components.InkCard
+import app.swiss.core.designsystem.components.InkChip
+import app.swiss.core.designsystem.components.InkScaffold
+import app.swiss.core.designsystem.components.InkTextField
+import app.swiss.core.designsystem.components.ReminderModePicker
+import app.swiss.core.designsystem.components.SegmentedToggle
+import app.swiss.core.designsystem.components.SwipeToDeleteRow
+import app.swiss.core.designsystem.icons.SwissIcons
+import app.swiss.core.money.MoneyFormatter
+import app.swiss.core.notify.ReminderMode
+import app.swiss.core.settings.AppSettingsSnapshot
+import app.swiss.core.time.Cadence
+import app.swiss.core.time.Recurrence
+import app.swiss.feature.spend.domain.SpendKind
+import app.swiss.feature.subscriptions.data.SubscriptionEntity
+import app.swiss.feature.subscriptions.data.SubscriptionRepository
+import kotlinx.coroutines.launch
+import java.time.Clock
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
+import java.util.Locale
+import kotlin.math.roundToLong
+
+@Composable
+fun SubscriptionsScreen(
+    repository: SubscriptionRepository,
+    settings: AppSettingsSnapshot,
+    clock: Clock,
+    onAdd: () -> Unit,
+    onEdit: (Long) -> Unit,
+    onBack: () -> Unit,
+) {
+    val subs by repository.observeAll().collectAsStateWithLifecycle(initialValue = emptyList())
+    val scope = rememberCoroutineScope()
+    val haptic = LocalHapticFeedback.current
+    val snackbarHostState = remember { SnackbarHostState() }
+    val today = remember(clock) { LocalDate.now(clock) }
+    val colors = SwissTheme.colors
+
+    val activeExpenses = remember(subs) { subs.filter { it.active && SpendKind.fromCode(it.kindCode) == SpendKind.EXPENSE } }
+    val monthlyExpense = remember(activeExpenses) {
+        activeExpenses.sumOf { Recurrence.monthlyEquivalentMinor(it.amountMinor, Cadence.fromCode(it.cadenceCode), it.interval) }
+    }
+    val yearlyExpense = monthlyExpense * 12L
+
+    InkScaffold(
+        title = "Subscriptions",
+        onBack = onBack,
+        floatingAction = {
+            InkButton(text = "+ Add", onClick = onAdd, style = InkButtonStyle.FILLED)
+        },
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+        ) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 88.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                item(key = "summary") {
+                    InkCard(modifier = Modifier.fillMaxWidth()) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Column {
+                                Text("MONTHLY EQUIV.", style = SwissTheme.typography.label, color = colors.inkMuted)
+                                Spacer(Modifier.height(2.dp))
+                                Text(
+                                    MoneyFormatter.format(monthlyExpense, settings.currency, settings.hideAmounts),
+                                    style = SwissTheme.typography.headline,
+                                    color = colors.ink,
+                                )
+                            }
+                            Column(horizontalAlignment = Alignment.End) {
+                                Text("YEARLY", style = SwissTheme.typography.label, color = colors.inkMuted)
+                                Spacer(Modifier.height(2.dp))
+                                Text(
+                                    MoneyFormatter.format(yearlyExpense, settings.currency, settings.hideAmounts),
+                                    style = SwissTheme.typography.numeral,
+                                    color = colors.ink,
+                                )
+                            }
+                        }
+                    }
+                }
+
+                if (subs.isEmpty()) {
+                    item(key = "empty") {
+                        EmptyState(
+                            icon = SwissIcons.Subscriptions,
+                            title = "No subscriptions or bills",
+                            subtitle = "Track recurring payments with due alerts and safe month-end clamping.",
+                            actionLabel = "Add subscription",
+                            onAction = onAdd,
+                        )
+                    }
+                } else {
+                    items(subs, key = { it.id }) { sub ->
+                        val nextDue = LocalDate.ofEpochDay(sub.nextDueEpochDay)
+                        val daysLeft = ChronoUnit.DAYS.between(today, nextDue)
+                        val overdue = daysLeft < 0L && sub.active
+                        val dueText = when {
+                            !sub.active -> "Paused"
+                            daysLeft < 0L -> "Overdue ${-daysLeft}d"
+                            daysLeft == 0L -> "Due today"
+                            daysLeft == 1L -> "Due tomorrow"
+                            else -> "Due in ${daysLeft}d"
+                        }
+
+                        SwipeToDeleteRow(onDelete = { scope.launch { repository.delete(sub.id) } }) {
+                            InkCard(
+                                modifier = Modifier.fillMaxWidth(),
+                                onClick = { onEdit(sub.id) },
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(sub.name, style = SwissTheme.typography.title, color = colors.ink)
+                                        Spacer(Modifier.height(2.dp))
+                                        Text(
+                                            "${Cadence.fromCode(sub.cadenceCode).label} · ${LocalDate.ofEpochDay(sub.anchorEpochDay).dayOfMonth}th",
+                                            style = SwissTheme.typography.bodySmall,
+                                            color = colors.inkMuted,
+                                        )
+                                    }
+                                    Text(
+                                        MoneyFormatter.format(sub.amountMinor, settings.currency, settings.hideAmounts),
+                                        style = SwissTheme.typography.numeral,
+                                        color = colors.ink,
+                                    )
+                                }
+                                Spacer(Modifier.height(10.dp))
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(CircleShape)
+                                            .background(if (overdue) colors.inverseBg else colors.background)
+                                            .padding(horizontal = 10.dp, vertical = 4.dp),
+                                    ) {
+                                        Text(
+                                            text = dueText,
+                                            style = SwissTheme.typography.bodySmall,
+                                            color = if (overdue) colors.inverseInk else colors.inkMuted,
+                                        )
+                                    }
+                                    if (sub.active) {
+                                        InkButton(
+                                            text = "Mark Paid",
+                                            style = InkButtonStyle.OUTLINE,
+                                            onClick = {
+                                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                scope.launch {
+                                                    repository.markPaid(sub.id)
+                                                    snackbarHostState.showSnackbar("Logged in Spend & advanced due date")
+                                                }
+                                            },
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            SnackbarHost(hostState = snackbarHostState, modifier = Modifier.align(Alignment.BottomCenter))
+        }
+    }
+}
+
+@Composable
+fun SubscriptionEditScreen(
+    subscriptionId: Long?,
+    repository: SubscriptionRepository,
+    clock: Clock,
+    onBack: () -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    val colors = SwissTheme.colors
+    var existing by remember { mutableStateOf<SubscriptionEntity?>(null) }
+    var name by remember { mutableStateOf("") }
+    var amountText by remember { mutableStateOf("") }
+    var kind by remember { mutableStateOf(SpendKind.EXPENSE) }
+    var cadence by remember { mutableStateOf(Cadence.MONTHLY) }
+    var intervalText by remember { mutableStateOf("1") }
+    var anchorDateText by remember { mutableStateOf(LocalDate.now(clock).toString()) }
+    var remindDaysBefore by remember { mutableStateOf(1) }
+    var reminderMode by remember { mutableStateOf(ReminderMode.NOTIFICATION) }
+    var active by remember { mutableStateOf(true) }
+
+    LaunchedEffect(subscriptionId) {
+        if (subscriptionId != null) {
+            existing = repository.getById(subscriptionId)
+            existing?.let {
+                name = it.name
+                amountText = String.format(Locale.US, "%.2f", it.amountMinor / 100.0)
+                kind = SpendKind.fromCode(it.kindCode)
+                cadence = Cadence.fromCode(it.cadenceCode)
+                intervalText = it.interval.toString()
+                anchorDateText = LocalDate.ofEpochDay(it.anchorEpochDay).toString()
+                remindDaysBefore = it.remindDaysBefore
+                reminderMode = ReminderMode.fromCode(it.reminderModeCode)
+                active = it.active
+            }
+        }
+    }
+
+    val amountMinor = amountText.toDoubleOrNull()?.takeIf { it > 0.0 }?.let { (it * 100.0).roundToLong() }
+    val anchorDate = runCatching { LocalDate.parse(anchorDateText.trim()) }.getOrNull()
+    val interval = intervalText.toIntOrNull()?.coerceAtLeast(1) ?: 1
+
+    InkScaffold(
+        title = if (subscriptionId == null) "New Subscription" else "Edit Subscription",
+        onBack = onBack,
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .verticalScroll(rememberScrollState())
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp),
+        ) {
+            InkTextField(value = name, onValueChange = { name = it }, label = "Name", placeholder = "e.g. Rent, Music, Cloud")
+            InkTextField(
+                value = amountText,
+                onValueChange = { amountText = it },
+                label = "Amount",
+                placeholder = "0.00",
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            )
+            SegmentedToggle(SpendKind.entries, kind, { it.label }, { kind = it })
+            SegmentedToggle(Cadence.entries, cadence, { it.label }, { cadence = it })
+            InkTextField(
+                value = intervalText,
+                onValueChange = { intervalText = it.filter(Char::isDigit).take(2) },
+                label = "Every N periods",
+                placeholder = "1",
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            )
+            InkTextField(
+                value = anchorDateText,
+                onValueChange = { anchorDateText = it },
+                label = "First / Anchor due date (YYYY-MM-DD)",
+                placeholder = "2027-01-31",
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("REMIND BEFORE DUE", style = SwissTheme.typography.label, color = colors.inkMuted)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(0, 1, 3, 7).forEach { d ->
+                        InkChip(if (d == 0) "Same day" else "${d}d before", selected = remindDaysBefore == d, onClick = { remindDaysBefore = d })
+                    }
+                }
+            }
+            ReminderModePicker(selected = reminderMode, onSelect = { reminderMode = it })
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("Active", style = SwissTheme.typography.title, color = colors.ink, modifier = Modifier.weight(1f))
+                Switch(
+                    checked = active,
+                    onCheckedChange = { active = it },
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = colors.inverseInk,
+                        checkedTrackColor = colors.inverseBg,
+                        uncheckedThumbColor = colors.inkMuted,
+                        uncheckedTrackColor = colors.background,
+                        uncheckedBorderColor = colors.hairline,
+                    ),
+                )
+            }
+            InkButton(
+                text = "Save subscription",
+                enabled = name.isNotBlank() && amountMinor != null && anchorDate != null,
+                onClick = {
+                    val amt = amountMinor ?: return@InkButton
+                    val anchor = anchorDate ?: return@InkButton
+                    scope.launch {
+                        val base = existing ?: SubscriptionEntity(
+                            name = "",
+                            amountMinor = amt,
+                            anchorEpochDay = anchor.toEpochDay(),
+                            nextDueEpochDay = anchor.toEpochDay(),
+                            createdAt = clock.millis(),
+                        )
+                        val nextDue = if (existing == null) anchor.toEpochDay() else base.nextDueEpochDay
+                        repository.save(
+                            base.copy(
+                                name = name.trim(),
+                                amountMinor = amt,
+                                kindCode = kind.code,
+                                cadenceCode = cadence.code,
+                                interval = interval,
+                                anchorEpochDay = anchor.toEpochDay(),
+                                nextDueEpochDay = nextDue,
+                                remindDaysBefore = remindDaysBefore,
+                                reminderModeCode = reminderMode.code,
+                                active = active,
+                            ),
+                        )
+                        onBack()
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}

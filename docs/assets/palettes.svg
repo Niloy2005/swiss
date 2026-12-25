@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="230" viewBox="0 0 1000 230" fill="none">
+  <text x="0" y="20" fill="#8A8A8A" font-family="system-ui, sans-serif" font-size="12" letter-spacing="1.5">INK &amp; PAPER PALETTES · LIGHT &amp; DARK</text>
+
+  <!-- Paper -->
+  <g transform="translate(0, 36)">
+    <rect width="235" height="84" rx="12" fill="#F5F2EA" stroke="#D9D4C7"/>
+    <circle cx="30" cy="42" r="14" fill="#1A1A1A"/>
+    <text x="58" y="39" fill="#1A1A1A" font-family="Georgia, serif" font-size="18">Paper Light</text>
+    <text x="58" y="59" fill="#6B6760" font-family="monospace" font-size="12">#F5F2EA · #1A1A1A</text>
+
+    <rect y="98" width="235" height="84" rx="12" fill="#121212" stroke="#2E2C28"/>
+    <circle cx="30" cy="140" r="14" fill="#ECE8DF"/>
+    <text x="58" y="137" fill="#ECE8DF" font-family="Georgia, serif" font-size="18">Paper Dark</text>
+    <text x="58" y="157" fill="#9A958B" font-family="monospace" font-size="12">#121212 · #ECE8DF</text>
+  </g>
+
+  <!-- Cream -->
+  <g transform="translate(255, 36)">
+    <rect width="235" height="84" rx="12" fill="#F3EBDD" stroke="#D8CCB6"/>
+    <circle cx="30" cy="42" r="14" fill="#2A2520"/>
+    <text x="58" y="39" fill="#2A2520" font-family="Georgia, serif" font-size="18">Cream Light</text>
+    <text x="58" y="59" fill="#74695C" font-family="monospace" font-size="12">#F3EBDD · #2A2520</text>
+
+    <rect y="98" width="235" height="84" rx="12" fill="#17140F" stroke="#332D24"/>
+    <circle cx="30" cy="140" r="14" fill="#EFE6D6"/>
+    <text x="58" y="137" fill="#EFE6D6" font-family="Georgia, serif" font-size="18">Cream Dark</text>
+    <text x="58" y="157" fill="#A39885" font-family="monospace" font-size="12">#17140F · #EFE6D6</text>
+  </g>
+
+  <!-- OLED -->
+  <g transform="translate(510, 36)">
+    <rect width="235" height="84" rx="12" fill="#FFFFFF" stroke="#E0E0E0"/>
+    <circle cx="30" cy="42" r="14" fill="#000000"/>
+    <text x="58" y="39" fill="#000000" font-family="Georgia, serif" font-size="18">OLED Light</text>
+    <text x="58" y="59" fill="#666666" font-family="monospace" font-size="12">#FFFFFF · #000000</text>
+
+    <rect y="98" width="235" height="84" rx="12" fill="#000000" stroke="#262626"/>
+    <circle cx="30" cy="140" r="14" fill="#FFFFFF"/>
+    <text x="58" y="137" fill="#FFFFFF" font-family="Georgia, serif" font-size="18">OLED Black</text>
+    <text x="58" y="157" fill="#8A8A8A" font-family="monospace" font-size="12">#000000 · #FFFFFF</text>
+  </g>
+
+  <!-- Sage -->
+  <g transform="translate(765, 36)">
+    <rect width="235" height="84" rx="12" fill="#EEF1EA" stroke="#CBD3C6"/>
+    <circle cx="30" cy="42" r="14" fill="#1F2A22"/>
+    <text x="58" y="39" fill="#1F2A22" font-family="Georgia, serif" font-size="18">Sage Light</text>
+    <text x="58" y="59" fill="#5E6A60" font-family="monospace" font-size="12">#EEF1EA · #1F2A22</text>
+
+    <rect y="98" width="235" height="84" rx="12" fill="#101512" stroke="#27302A"/>
+    <circle cx="30" cy="140" r="14" fill="#E3EAE0"/>
+    <text x="58" y="137" fill="#E3EAE0" font-family="Georgia, serif" font-size="18">Sage Dark</text>
+    <text x="58" y="157" fill="#8E9A8F" font-family="monospace" font-size="12">#101512 · #E3EAE0</text>
+  </g>
+</svg>

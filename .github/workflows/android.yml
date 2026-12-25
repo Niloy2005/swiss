@@ -1,0 +1,69 @@
+name: android
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Accept Android SDK licenses
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.9.4'
+
+      - name: Run unit tests
+        run: gradle testDebugUnitTest --stacktrace
+
+      - name: Build release APK
+        run: gradle assembleRelease --stacktrace
+
+      - name: Prepare single Swiss.apk and report size
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk Swiss.apk
+          ls -la Swiss.apk
+          du -h Swiss.apk
+
+      - name: Verify no INTERNET permission in release manifest
+        run: |
+          MANIFEST="app/build/intermediates/merged_manifests/release/processReleaseManifest/AndroidManifest.xml"
+          if [ -f "$MANIFEST" ]; then
+            if grep -q 'android.permission.INTERNET' "$MANIFEST"; then
+              echo "ERROR: INTERNET permission found in merged release manifest!"
+              exit 1
+            fi
+            echo "OK: No INTERNET permission in merged release manifest."
+          fi
+
+      - name: Publish Swiss.apk to GitHub Releases
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="v0.1.0"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" Swiss.apk --clobber
+          else
+            gh release create "$TAG" Swiss.apk \
+              --title "Swiss v0.1.0" \
+              --notes "Lightweight (~2.0 MB), 100% offline monochrome Ink & Paper workspace for Android. Includes all 11 daily tools, BDT (৳) default currency, Notification + Full-Screen Alarm reminders, and zero INTERNET permission." \
+              --latest
+          fi

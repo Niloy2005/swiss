@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" fill="none">
+  <rect width="1200" height="320" rx="20" fill="#121212"/>
+  <rect x="16" y="16" width="1168" height="288" rx="14" stroke="#2E2C28" stroke-width="1.5"/>
+
+  <!-- Swiss cross emblem -->
+  <rect x="64" y="96" width="96" height="96" rx="22" fill="#F5F2EA"/>
+  <rect x="104" y="116" width="16" height="56" rx="3" fill="#1A1A1A"/>
+  <rect x="84" y="136" width="56" height="16" rx="3" fill="#1A1A1A"/>
+
+  <!-- Editorial title -->
+  <text x="192" y="142" fill="#ECE8DF" font-family="Georgia, 'Times New Roman', serif" font-size="56" letter-spacing="-1">Swiss</text>
+  <text x="192" y="178" fill="#9A958B" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="20">11 everyday tools in one 100% offline, monochrome Ink &amp; Paper workspace for Android.</text>
+
+  <!-- Minimalist stat pills -->
+  <g transform="translate(192, 208)">
+    <rect width="146" height="34" rx="17" fill="#1A1A19" stroke="#2E2C28" stroke-width="1"/>
+    <text x="73" y="22" fill="#ECE8DF" font-family="system-ui, sans-serif" font-size="13" text-anchor="middle">~2.0 MB APK</text>
+
+    <rect x="158" width="164" height="34" rx="17" fill="#1A1A19" stroke="#2E2C28" stroke-width="1"/>
+    <text x="240" y="22" fill="#ECE8DF" font-family="system-ui, sans-serif" font-size="13" text-anchor="middle">ZERO INTERNET</text>
+
+    <rect x="334" width="176" height="34" rx="17" fill="#1A1A19" stroke="#2E2C28" stroke-width="1"/>
+    <text x="422" y="22" fill="#ECE8DF" font-family="system-ui, sans-serif" font-size="13" text-anchor="middle">KOTLIN + COMPOSE</text>
+
+    <rect x="522" width="150" height="34" rx="17" fill="#ECE8DF"/>
+    <text x="597" y="22" fill="#121212" font-family="system-ui, sans-serif" font-size="13" font-weight="600" text-anchor="middle">BDT (৳) NATIVE</text>
+  </g>
+</svg>
