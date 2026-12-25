@@ -32,14 +32,22 @@ import app.swiss.core.designsystem.components.InkButton
 import app.swiss.core.designsystem.components.InkButtonStyle
 import app.swiss.core.designsystem.components.InkCard
 import app.swiss.core.designsystem.components.InkChip
+import app.swiss.core.designsystem.components.InkDatePickerField
 import app.swiss.core.designsystem.components.InkScaffold
 import app.swiss.core.designsystem.components.InkTextField
 import app.swiss.core.designsystem.components.SegmentedToggle
 import app.swiss.core.settings.AppSettingsSnapshot
+import app.swiss.feature.calculators.domain.DateCalc
+import app.swiss.feature.calculators.domain.DateShiftOp
+import app.swiss.feature.calculators.domain.DateUnit
 import app.swiss.feature.calculators.domain.Finance
 import app.swiss.feature.calculators.domain.UnitCategory
 import app.swiss.feature.calculators.domain.UnitDef
 import app.swiss.feature.calculators.domain.Units
+import java.time.Clock
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
 import java.util.Locale
 
 private enum class CalcTab(val label: String) {
@@ -47,11 +55,18 @@ private enum class CalcTab(val label: String) {
     SIP("SIP"),
     TIP("Tip"),
     UNITS("Units"),
+    DATE("Date"),
+}
+
+private enum class DateMode(val label: String) {
+    BETWEEN("Between Dates"),
+    SHIFT("Add / Subtract"),
 }
 
 @Composable
 fun CalculatorsScreen(
     settings: AppSettingsSnapshot,
+    clock: Clock,
     onBack: () -> Unit,
 ) {
     var tab by remember { mutableStateOf(CalcTab.EMI) }
@@ -74,6 +89,7 @@ fun CalculatorsScreen(
                 CalcTab.SIP -> SipCalculatorSection(settings.currency.symbol)
                 CalcTab.TIP -> TipCalculatorSection(settings.currency.symbol)
                 CalcTab.UNITS -> UnitConverterSection()
+                CalcTab.DATE -> DateCalculatorSection(clock)
             }
         }
     }
@@ -270,6 +286,114 @@ private fun UnitConverterSection() {
         rows = emptyList(),
         onShare = { shareText(context, "$inputText ${fromUnit.symbol} = $converted ${toUnit.symbol}") },
     )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DateCalculatorSection(clock: Clock) {
+    val context = LocalContext.current
+    val today = remember(clock) { LocalDate.now(clock) }
+    val dateFmt = remember { DateTimeFormatter.ofPattern("EEE, d MMM yyyy", Locale.US) }
+
+    var mode by remember { mutableStateOf(DateMode.BETWEEN) }
+    var startDate by remember { mutableStateOf(today) }
+    var endDate by remember { mutableStateOf(today.plusDays(30)) }
+
+    var baseDate by remember { mutableStateOf(today) }
+    var shiftOp by remember { mutableStateOf(DateShiftOp.ADD) }
+    var shiftAmountText by remember { mutableStateOf("30") }
+    var shiftUnit by remember { mutableStateOf(DateUnit.DAYS) }
+
+    SegmentedToggle(DateMode.entries, mode, { it.label }, { mode = it })
+
+    if (mode == DateMode.BETWEEN) {
+        val diff = remember(startDate, endDate) { DateCalc.between(startDate, endDate) }
+        InkCard(modifier = Modifier.fillMaxWidth()) {
+            InkDatePickerField(
+                label = "Start date",
+                selectedDate = startDate,
+                onDateSelected = { startDate = it },
+            )
+            Spacer(Modifier.height(14.dp))
+            InkDatePickerField(
+                label = "End date",
+                selectedDate = endDate,
+                onDateSelected = { endDate = it },
+            )
+        }
+
+        val weeksLabel = "${diff.weeks} wk · ${diff.remainingDays} d"
+        val ymdLabel = "${diff.years}y · ${diff.months}m · ${diff.days}d"
+        val primaryTitle = if (diff.isReversed) "Total days (end before start)" else "Total days"
+        val rows = listOf(
+            "Weeks + days" to weeksLabel,
+            "Years · Months · Days" to ymdLabel,
+            "Weekdays (Mon–Fri)" to "${diff.weekdays}",
+        )
+
+        ResultCard(
+            primaryLabel = primaryTitle,
+            primaryValue = "${diff.totalDays} days",
+            rows = rows,
+            onShare = {
+                val summary = buildString {
+                    appendLine("Date Duration")
+                    appendLine("From: ${startDate.format(dateFmt)}")
+                    appendLine("To: ${endDate.format(dateFmt)}")
+                    appendLine("Total: ${diff.totalDays} days ($weeksLabel)")
+                    appendLine("Breakdown: $ymdLabel")
+                    append("Weekdays (Mon–Fri): ${diff.weekdays}")
+                }
+                shareText(context, summary)
+            },
+        )
+    } else {
+        val amount = shiftAmountText.toLongOrNull() ?: 0L
+        val shifted = remember(baseDate, shiftOp, amount, shiftUnit) {
+            DateCalc.shift(baseDate, shiftOp, amount, shiftUnit)
+        }
+
+        InkCard(modifier = Modifier.fillMaxWidth()) {
+            InkDatePickerField(
+                label = "Base date",
+                selectedDate = baseDate,
+                onDateSelected = { baseDate = it },
+            )
+            Spacer(Modifier.height(14.dp))
+            SegmentedToggle(DateShiftOp.entries, shiftOp, { it.label }, { shiftOp = it })
+            Spacer(Modifier.height(14.dp))
+            InkTextField(
+                value = shiftAmountText,
+                onValueChange = { shiftAmountText = it.filter(Char::isDigit).take(5) },
+                label = "Amount",
+                placeholder = "0",
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            )
+            Spacer(Modifier.height(14.dp))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                DateUnit.entries.forEach { u ->
+                    InkChip(u.label, selected = shiftUnit == u, onClick = { shiftUnit = u })
+                }
+            }
+        }
+
+        val dowName = shifted.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.US)
+        val formattedResult = shifted.resultDate.format(dateFmt)
+        ResultCard(
+            primaryLabel = "Resulting date",
+            primaryValue = formattedResult,
+            rows = listOf("Day of week" to dowName),
+            onShare = {
+                shareText(
+                    context,
+                    "${baseDate.format(dateFmt)} ${shiftOp.label} $amount ${shiftUnit.label} = $formattedResult ($dowName)",
+                )
+            },
+        )
+    }
 }
 
 @Composable

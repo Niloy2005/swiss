@@ -255,6 +255,7 @@ fun SwissNavHost(
 
             Route.Calculators -> CalculatorsScreen(
                 settings = settingsSnapshot,
+                clock = container.clock,
                 onBack = { navigator.pop() },
             )
 

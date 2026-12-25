@@ -50,7 +50,7 @@ No ads. No accounts. No trackers. No Firebase. **Zero `INTERNET` permission** �
 | --- | --- |
 | **Notes & Lists** | 2-column staggered grid, plain notes & checklists with 400ms debounced autosave, pinning, subtle monochrome paper tints, note ↔ checklist conversion, duplicate, share, and **Send to Tasks**. |
 | **QR Generator** | Offline QR generation via ZXing for **Text**, **URL**, **UPI**, and **Wi-Fi** with dark-on-light preview for reliable scanning, 1024px PNG sharing, payload copy, and history. |
-| **Calculators** | Offline **EMI** (Years ↔ Months toggle), **SIP / Savings**, **Tip & Split** (with remainder handling), and **Unit Converter** (Length, Weight, Temperature, binary 1024 Data) with shareable summaries. |
+| **Calculators** | Offline **EMI** (Years ↔ Months toggle), **SIP / Savings**, **Tip & Split** (with remainder handling), **Unit Converter** (Length, Weight, Temperature, binary 1024 Data), and **Date & Duration** (between dates + add/subtract) with shareable summaries. |
 | **Secure Vault** | **AES-256-GCM** encryption backed by **Android Keystore**, biometric/device-credential lock, built-in **Password Generator** (Fisher–Yates + entropy strength), tag filters, **30s sensitive clipboard auto-clear**, screenshot blocking (`FLAG_SECURE`), and auto-lock on background. Excluded from global search and JSON backups. |
 
 ---
