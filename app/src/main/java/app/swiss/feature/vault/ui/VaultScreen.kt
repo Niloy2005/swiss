@@ -5,6 +5,8 @@ import android.view.WindowManager
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -232,6 +234,7 @@ fun VaultScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun VaultEditScreen(
     entryId: Long?,
@@ -327,7 +330,10 @@ fun VaultEditScreen(
                         onValueChange = { pwOpts = pwOpts.copy(length = it.toInt()) },
                         valueRange = 8f..64f,
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                         InkChip("A-Z", pwOpts.upper, onClick = {
                             if (pwOpts.lower || pwOpts.digits || pwOpts.symbols) pwOpts = pwOpts.copy(upper = !pwOpts.upper)
                         })

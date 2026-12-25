@@ -9,6 +9,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -74,6 +76,7 @@ import kotlinx.coroutines.launch
 import java.time.Clock
 import java.time.LocalDate
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
     snapshot: AppSettingsSnapshot,
@@ -223,9 +226,10 @@ fun SettingsScreen(
                         InkCard(modifier = Modifier.fillMaxWidth()) {
                             Text("Currency symbol", style = SwissTheme.typography.title, color = colors.ink)
                             Spacer(Modifier.height(10.dp))
-                            Row(
+                            FlowRow(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 CurrencyOption.entries.forEach { option ->
                                     InkChip(
@@ -286,9 +290,10 @@ fun SettingsScreen(
                         InkCard(modifier = Modifier.fillMaxWidth()) {
                             Text("Default snooze", style = SwissTheme.typography.title, color = colors.ink)
                             Spacer(Modifier.height(10.dp))
-                            Row(
+                            FlowRow(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 listOf(5, 10, 15, 30, 60).forEach { min ->
                                     InkChip(
@@ -424,7 +429,10 @@ fun SettingsScreen(
                                 Spacer(Modifier.height(14.dp))
                                 Text("LOCK TIMEOUT", style = SwissTheme.typography.label, color = colors.inkMuted)
                                 Spacer(Modifier.height(8.dp))
-                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
                                     listOf(0 to "Now", 30 to "30s", 60 to "1m", 300 to "5m").forEach { (sec, label) ->
                                         InkChip(label, selected = snapshot.appLockTimeoutSec == sec, onClick = { settings.setAppLockTimeoutSec(sec) })
                                     }

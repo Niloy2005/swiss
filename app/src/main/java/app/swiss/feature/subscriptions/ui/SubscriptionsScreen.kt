@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -43,6 +45,7 @@ import app.swiss.core.designsystem.components.InkButton
 import app.swiss.core.designsystem.components.InkButtonStyle
 import app.swiss.core.designsystem.components.InkCard
 import app.swiss.core.designsystem.components.InkChip
+import app.swiss.core.designsystem.components.InkDatePickerField
 import app.swiss.core.designsystem.components.InkScaffold
 import app.swiss.core.designsystem.components.InkTextField
 import app.swiss.core.designsystem.components.ReminderModePicker
@@ -221,6 +224,7 @@ fun SubscriptionsScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SubscriptionEditScreen(
     subscriptionId: Long?,
@@ -236,7 +240,7 @@ fun SubscriptionEditScreen(
     var kind by remember { mutableStateOf(SpendKind.EXPENSE) }
     var cadence by remember { mutableStateOf(Cadence.MONTHLY) }
     var intervalText by remember { mutableStateOf("1") }
-    var anchorDateText by remember { mutableStateOf(LocalDate.now(clock).toString()) }
+    var anchorDate by remember { mutableStateOf(LocalDate.now(clock)) }
     var remindDaysBefore by remember { mutableStateOf(1) }
     var reminderMode by remember { mutableStateOf(ReminderMode.NOTIFICATION) }
     var active by remember { mutableStateOf(true) }
@@ -250,7 +254,7 @@ fun SubscriptionEditScreen(
                 kind = SpendKind.fromCode(it.kindCode)
                 cadence = Cadence.fromCode(it.cadenceCode)
                 intervalText = it.interval.toString()
-                anchorDateText = LocalDate.ofEpochDay(it.anchorEpochDay).toString()
+                anchorDate = LocalDate.ofEpochDay(it.anchorEpochDay)
                 remindDaysBefore = it.remindDaysBefore
                 reminderMode = ReminderMode.fromCode(it.reminderModeCode)
                 active = it.active
@@ -259,7 +263,6 @@ fun SubscriptionEditScreen(
     }
 
     val amountMinor = amountText.toDoubleOrNull()?.takeIf { it > 0.0 }?.let { (it * 100.0).roundToLong() }
-    val anchorDate = runCatching { LocalDate.parse(anchorDateText.trim()) }.getOrNull()
     val interval = intervalText.toIntOrNull()?.coerceAtLeast(1) ?: 1
 
     InkScaffold(
@@ -291,15 +294,17 @@ fun SubscriptionEditScreen(
                 placeholder = "1",
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             )
-            InkTextField(
-                value = anchorDateText,
-                onValueChange = { anchorDateText = it },
-                label = "First / Anchor due date (YYYY-MM-DD)",
-                placeholder = "2027-01-31",
+            InkDatePickerField(
+                label = "First / Anchor due date",
+                selectedDate = anchorDate,
+                onDateSelected = { anchorDate = it },
             )
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("REMIND BEFORE DUE", style = SwissTheme.typography.label, color = colors.inkMuted)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     listOf(0, 1, 3, 7).forEach { d ->
                         InkChip(if (d == 0) "Same day" else "${d}d before", selected = remindDaysBefore == d, onClick = { remindDaysBefore = d })
                     }
@@ -325,10 +330,10 @@ fun SubscriptionEditScreen(
             }
             InkButton(
                 text = "Save subscription",
-                enabled = name.isNotBlank() && amountMinor != null && anchorDate != null,
+                enabled = name.isNotBlank() && amountMinor != null,
                 onClick = {
                     val amt = amountMinor ?: return@InkButton
-                    val anchor = anchorDate ?: return@InkButton
+                    val anchor = anchorDate
                     scope.launch {
                         val base = existing ?: SubscriptionEntity(
                             name = "",

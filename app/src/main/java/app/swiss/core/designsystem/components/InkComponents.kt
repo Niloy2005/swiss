@@ -298,7 +298,13 @@ fun InkChip(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Text(text = label, style = SwissTheme.typography.bodySmall, color = fg)
+            Text(
+                text = label,
+                style = SwissTheme.typography.bodySmall,
+                color = fg,
+                maxLines = 1,
+                softWrap = false,
+            )
         }
     }
 }

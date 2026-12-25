@@ -35,6 +35,7 @@ import app.swiss.core.designsystem.components.EmptyState
 import app.swiss.core.designsystem.components.InkButton
 import app.swiss.core.designsystem.components.InkButtonStyle
 import app.swiss.core.designsystem.components.InkCard
+import app.swiss.core.designsystem.components.InkDatePickerField
 import app.swiss.core.designsystem.components.InkIconButton
 import app.swiss.core.designsystem.components.InkScaffold
 import app.swiss.core.designsystem.components.InkTextField
@@ -203,7 +204,7 @@ fun CountdownEditScreen(
     val colors = SwissTheme.colors
     var existing by remember { mutableStateOf<CountdownEntity?>(null) }
     var title by remember { mutableStateOf("") }
-    var dateText by remember { mutableStateOf(LocalDate.now(clock).plusDays(7).toString()) }
+    var selectedDate by remember { mutableStateOf(LocalDate.now(clock).plusDays(7)) }
     var repeatYearly by remember { mutableStateOf(false) }
 
     LaunchedEffect(countdownId) {
@@ -211,13 +212,11 @@ fun CountdownEditScreen(
             existing = repository.getById(countdownId)
             existing?.let {
                 title = it.title
-                dateText = LocalDate.ofEpochDay(it.epochDay).toString()
+                selectedDate = LocalDate.ofEpochDay(it.epochDay)
                 repeatYearly = it.repeatYearly
             }
         }
     }
-
-    val parsedDate = remember(dateText) { runCatching { LocalDate.parse(dateText.trim()) }.getOrNull() }
 
     InkScaffold(
         title = if (countdownId == null) "New Countdown" else "Edit Countdown",
@@ -236,11 +235,10 @@ fun CountdownEditScreen(
                 label = "Event title",
                 placeholder = "e.g. Trip, Birthday, Exam",
             )
-            InkTextField(
-                value = dateText,
-                onValueChange = { dateText = it },
-                label = "Date (YYYY-MM-DD)",
-                placeholder = "2027-03-10",
+            InkDatePickerField(
+                label = "Event date",
+                selectedDate = selectedDate,
+                onDateSelected = { selectedDate = it },
             )
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -264,9 +262,9 @@ fun CountdownEditScreen(
             }
             InkButton(
                 text = "Save countdown",
-                enabled = title.isNotBlank() && parsedDate != null,
+                enabled = title.isNotBlank(),
                 onClick = {
-                    val date = parsedDate ?: return@InkButton
+                    val date = selectedDate
                     scope.launch {
                         val base = existing ?: CountdownEntity(
                             title = "",

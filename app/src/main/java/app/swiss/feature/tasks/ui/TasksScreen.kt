@@ -12,6 +12,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -55,6 +57,7 @@ import app.swiss.core.designsystem.components.InkButton
 import app.swiss.core.designsystem.components.InkButtonStyle
 import app.swiss.core.designsystem.components.InkCard
 import app.swiss.core.designsystem.components.InkChip
+import app.swiss.core.designsystem.components.InkDateTimePickerDialog
 import app.swiss.core.designsystem.components.InkScaffold
 import app.swiss.core.designsystem.components.InkTextField
 import app.swiss.core.designsystem.components.ReminderModePicker
@@ -74,6 +77,8 @@ import app.swiss.feature.tasks.domain.TaskPriority
 import kotlinx.coroutines.launch
 import java.time.Clock
 import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -283,6 +288,7 @@ private fun TaskRowCard(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TaskEditScreen(
     taskId: Long?,
@@ -302,6 +308,7 @@ fun TaskEditScreen(
     var priority by remember { mutableStateOf(TaskPriority.MEDIUM) }
     var dueAtMillis by remember { mutableStateOf<Long?>(null) }
     var reminderMode by remember { mutableStateOf(settings.defaultReminderMode) }
+    var showDateTimePicker by remember { mutableStateOf(false) }
 
     val notifLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
@@ -365,12 +372,15 @@ fun TaskEditScreen(
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "DEADLINE PRESETS",
+                    text = "DEADLINE",
                     style = SwissTheme.typography.label,
                     color = SwissTheme.colors.inkMuted,
                 )
                 val now = Instant.now(clock)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     InkChip("+1h", selected = false, onClick = {
                         dueAtMillis = DeadlinePresets.plusOneHour(now, zone).toEpochMilli()
                     })
@@ -379,6 +389,9 @@ fun TaskEditScreen(
                     })
                     InkChip("Tomorrow", selected = false, onClick = {
                         dueAtMillis = DeadlinePresets.tomorrowMorning(now, zone).toEpochMilli()
+                    })
+                    InkChip("Pick date & time", selected = false, onClick = {
+                        showDateTimePicker = true
                     })
                     if (dueAtMillis != null) {
                         InkChip("Clear", selected = false, onClick = { dueAtMillis = null })
@@ -392,6 +405,19 @@ fun TaskEditScreen(
                         color = SwissTheme.colors.ink,
                     )
                 }
+            }
+
+            if (showDateTimePicker) {
+                val initZdt = dueAtMillis?.let { Instant.ofEpochMilli(it).atZone(zone) }
+                InkDateTimePickerDialog(
+                    initialDate = initZdt?.toLocalDate() ?: LocalDate.now(clock),
+                    initialTime = initZdt?.toLocalTime() ?: LocalTime.of(9, 0),
+                    onConfirm = { date, time ->
+                        dueAtMillis = date.atTime(time).atZone(zone).toInstant().toEpochMilli()
+                        showDateTimePicker = false
+                    },
+                    onDismiss = { showDateTimePicker = false },
+                )
             }
 
             if (dueAtMillis != null) {

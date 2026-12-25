@@ -3,6 +3,8 @@ package app.swiss.feature.calculators.ui
 import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -159,6 +161,7 @@ private fun SipCalculatorSection(symbol: String) {
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TipCalculatorSection(symbol: String) {
     val context = LocalContext.current
@@ -173,7 +176,10 @@ private fun TipCalculatorSection(symbol: String) {
     InkCard(modifier = Modifier.fillMaxWidth()) {
         InkTextField(bill, { bill = it }, "Bill ($symbol)", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
         Spacer(Modifier.height(12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             listOf(0, 5, 10, 15, 20).forEach { pct ->
                 InkChip("$pct%", selected = tipPercent == pct.toString(), onClick = { tipPercent = pct.toString() })
             }
