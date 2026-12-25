@@ -71,10 +71,18 @@ class AlarmReminderScheduler(
                         },
                         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
                     )
-                    alarmManager.setAlarmClock(
-                        AlarmManager.AlarmClockInfo(triggerAtMillis, showIntent),
-                        operation,
-                    )
+                    try {
+                        alarmManager.setAlarmClock(
+                            AlarmManager.AlarmClockInfo(triggerAtMillis, showIntent),
+                            operation,
+                        )
+                    } catch (_: SecurityException) {
+                        alarmManager.setAndAllowWhileIdle(
+                            AlarmManager.RTC_WAKEUP,
+                            triggerAtMillis,
+                            operation,
+                        )
+                    }
                 } else {
                     alarmManager.setAndAllowWhileIdle(
                         AlarmManager.RTC_WAKEUP,
@@ -85,11 +93,19 @@ class AlarmReminderScheduler(
             }
             ReminderMode.NOTIFICATION -> {
                 if (canExact) {
-                    alarmManager.setExactAndAllowWhileIdle(
-                        AlarmManager.RTC_WAKEUP,
-                        triggerAtMillis,
-                        operation,
-                    )
+                    try {
+                        alarmManager.setExactAndAllowWhileIdle(
+                            AlarmManager.RTC_WAKEUP,
+                            triggerAtMillis,
+                            operation,
+                        )
+                    } catch (_: SecurityException) {
+                        alarmManager.setAndAllowWhileIdle(
+                            AlarmManager.RTC_WAKEUP,
+                            triggerAtMillis,
+                            operation,
+                        )
+                    }
                 } else {
                     alarmManager.setAndAllowWhileIdle(
                         AlarmManager.RTC_WAKEUP,

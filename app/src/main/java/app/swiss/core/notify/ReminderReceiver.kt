@@ -31,12 +31,19 @@ class ReminderReceiver : BroadcastReceiver() {
 
         when (intent.action) {
             ACTION_FIRE -> {
-                if (!ReminderPermissions.hasNotificationPermission(context)) return
+                ReminderChannels.createAll(context)
                 val settings = container.settings.readSnapshot()
                 if (mode == ReminderMode.ALARM && !missed) {
-                    postAlarmNotification(context, nm, key, title, text)
+                    AlarmRinger.start(context)
+                    if (ReminderPermissions.hasNotificationPermission(context)) {
+                        postAlarmNotification(context, nm, key, title, text)
+                    }
+                    runCatching {
+                        context.startActivity(AlarmActivity.createIntent(context, key, title, text))
+                    }
                     scheduleAutoSilence(context, key, title, text, container.clock.millis())
                 } else {
+                    if (!ReminderPermissions.hasNotificationPermission(context)) return
                     postStandardNotification(
                         context = context,
                         nm = nm,
@@ -49,6 +56,7 @@ class ReminderReceiver : BroadcastReceiver() {
             }
 
             ACTION_AUTO_SILENCE -> {
+                AlarmRinger.stop()
                 nm.cancel(key.notificationId())
                 if (ReminderPermissions.hasNotificationPermission(context)) {
                     postSilentMissedNotification(context, nm, key, title, text)
@@ -57,24 +65,28 @@ class ReminderReceiver : BroadcastReceiver() {
             }
 
             ACTION_DISMISS -> {
+                AlarmRinger.stop()
                 nm.cancel(key.notificationId())
                 container.reminderScheduler.cancel(key)
                 dispatchToHandler(container, key, ReminderAction.DISMISS, null)
             }
 
             ACTION_DONE -> {
+                AlarmRinger.stop()
                 nm.cancel(key.notificationId())
                 container.reminderScheduler.cancel(key)
                 dispatchToHandler(container, key, ReminderAction.DONE, null)
             }
 
             ACTION_MARK_PAID -> {
+                AlarmRinger.stop()
                 nm.cancel(key.notificationId())
                 container.reminderScheduler.cancel(key)
                 dispatchToHandler(container, key, ReminderAction.MARK_PAID, null)
             }
 
             ACTION_SNOOZE -> {
+                AlarmRinger.stop()
                 nm.cancel(key.notificationId())
                 container.reminderScheduler.cancel(key)
                 val settings = container.settings.readSnapshot()
@@ -144,6 +156,7 @@ class ReminderReceiver : BroadcastReceiver() {
             .setContentIntent(openAppPi)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setOngoing(sticky)
             .setAutoCancel(!sticky)
 
@@ -218,6 +231,7 @@ class ReminderReceiver : BroadcastReceiver() {
             .setContentText(text.ifBlank { "Alarm" })
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setOngoing(true)
             .setAutoCancel(false)
             .setContentIntent(fullScreenPi)

@@ -1,5 +1,7 @@
 package app.swiss.feature.settings
 
+import android.Manifest
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -68,7 +70,11 @@ import app.swiss.core.designsystem.icons.SwissIcons
 import app.swiss.core.designsystem.pressScale
 import app.swiss.core.money.CurrencyOption
 import app.swiss.core.money.MoneyFormatter
+import app.swiss.core.notify.ReminderKey
+import app.swiss.core.notify.ReminderMode
 import app.swiss.core.notify.ReminderPermissions
+import app.swiss.core.notify.ReminderScheduler
+import app.swiss.core.notify.ReminderSource
 import app.swiss.core.security.BiometricGate
 import app.swiss.core.settings.AppSettingsSnapshot
 import app.swiss.core.settings.QuickTileAction
@@ -84,6 +90,7 @@ fun SettingsScreen(
     snapshot: AppSettingsSnapshot,
     settings: Settings,
     backupRepository: BackupRepository,
+    reminderScheduler: ReminderScheduler,
     clock: Clock,
     onCustomizeHome: () -> Unit,
     onOpenWrapped: (String) -> Unit,
@@ -97,6 +104,30 @@ fun SettingsScreen(
 
     var permStatus by remember { mutableStateOf(ReminderPermissions.check(context)) }
     var pendingRestore by remember { mutableStateOf<BackupSnapshot?>(null) }
+    var pendingTestMode by remember { mutableStateOf<ReminderMode?>(null) }
+
+    val testNotifPermLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        permStatus = ReminderPermissions.check(context)
+        val mode = pendingTestMode
+        pendingTestMode = null
+        if (granted && mode != null) {
+            val isAlarm = mode == ReminderMode.ALARM
+            reminderScheduler.schedule(
+                key = ReminderKey(ReminderSource.TASK, if (isAlarm) -2L else -1L),
+                at = clock.instant().plusSeconds(5),
+                mode = mode,
+                title = if (isAlarm) "Swiss Test Alarm" else "Swiss Test Notification",
+                text = if (isAlarm) "Alarm delivery verified" else "Notification delivery verified",
+            )
+            scope.launch {
+                snackbarHostState.showSnackbar(
+                    if (isAlarm) "Test alarm scheduled in 5s" else "Test notification scheduled in 5s",
+                )
+            }
+        }
+    }
 
     DisposableEffect(lifecycleOwner, context) {
         val observer = LifecycleEventObserver { _, event ->
@@ -357,6 +388,58 @@ fun SettingsScreen(
                                 granted = permStatus.fullScreenIntentGranted,
                                 onFix = { context.startActivity(ReminderPermissions.fullScreenIntentSettingsIntent(context)) },
                             )
+                            Spacer(Modifier.height(16.dp))
+                            Hairline()
+                            Spacer(Modifier.height(14.dp))
+                            Text("VERIFY DELIVERY", style = SwissTheme.typography.label, color = colors.inkMuted)
+                            Spacer(Modifier.height(10.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                InkButton(
+                                    text = "Test Notification (5s)",
+                                    style = InkButtonStyle.OUTLINE,
+                                    onClick = {
+                                        permStatus = ReminderPermissions.check(context)
+                                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !permStatus.notificationsGranted) {
+                                            pendingTestMode = ReminderMode.NOTIFICATION
+                                            testNotifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                        } else {
+                                            reminderScheduler.schedule(
+                                                key = ReminderKey(ReminderSource.TASK, -1L),
+                                                at = clock.instant().plusSeconds(5),
+                                                mode = ReminderMode.NOTIFICATION,
+                                                title = "Swiss Test Notification",
+                                                text = "Notification delivery verified",
+                                            )
+                                            scope.launch { snackbarHostState.showSnackbar("Test notification scheduled in 5s") }
+                                        }
+                                    },
+                                    modifier = Modifier.weight(1f),
+                                )
+                                InkButton(
+                                    text = "Test Alarm (5s)",
+                                    style = InkButtonStyle.OUTLINE,
+                                    onClick = {
+                                        permStatus = ReminderPermissions.check(context)
+                                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !permStatus.notificationsGranted) {
+                                            pendingTestMode = ReminderMode.ALARM
+                                            testNotifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                        } else {
+                                            reminderScheduler.schedule(
+                                                key = ReminderKey(ReminderSource.TASK, -2L),
+                                                at = clock.instant().plusSeconds(5),
+                                                mode = ReminderMode.ALARM,
+                                                title = "Swiss Test Alarm",
+                                                text = "Alarm delivery verified",
+                                            )
+                                            scope.launch { snackbarHostState.showSnackbar("Test alarm scheduled in 5s") }
+                                        }
+                                    },
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
                         }
                     }
                 }

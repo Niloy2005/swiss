@@ -48,6 +48,7 @@ import app.swiss.core.designsystem.components.InkChip
 import app.swiss.core.designsystem.components.InkDatePickerField
 import app.swiss.core.designsystem.components.InkScaffold
 import app.swiss.core.designsystem.components.InkTextField
+import app.swiss.core.designsystem.components.InkTimePickerField
 import app.swiss.core.designsystem.components.ReminderModePicker
 import app.swiss.core.designsystem.components.SegmentedToggle
 import app.swiss.core.designsystem.components.SwipeToDeleteRow
@@ -60,9 +61,11 @@ import app.swiss.core.time.Recurrence
 import app.swiss.feature.spend.domain.SpendKind
 import app.swiss.feature.subscriptions.data.SubscriptionEntity
 import app.swiss.feature.subscriptions.data.SubscriptionRepository
+import app.swiss.feature.subscriptions.domain.SubscriptionReminderTime
 import kotlinx.coroutines.launch
 import java.time.Clock
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.temporal.ChronoUnit
 import java.util.Locale
 import kotlin.math.roundToLong
@@ -242,6 +245,7 @@ fun SubscriptionEditScreen(
     var intervalText by remember { mutableStateOf("1") }
     var anchorDate by remember { mutableStateOf(LocalDate.now(clock)) }
     var remindDaysBefore by remember { mutableStateOf(1) }
+    var remindTime by remember { mutableStateOf(SubscriptionReminderTime.minutesToLocalTime(SubscriptionReminderTime.DEFAULT_MINUTES)) }
     var reminderMode by remember { mutableStateOf(ReminderMode.NOTIFICATION) }
     var active by remember { mutableStateOf(true) }
 
@@ -256,6 +260,7 @@ fun SubscriptionEditScreen(
                 intervalText = it.interval.toString()
                 anchorDate = LocalDate.ofEpochDay(it.anchorEpochDay)
                 remindDaysBefore = it.remindDaysBefore
+                remindTime = SubscriptionReminderTime.minutesToLocalTime(it.remindTime)
                 reminderMode = ReminderMode.fromCode(it.reminderModeCode)
                 active = it.active
             }
@@ -311,6 +316,13 @@ fun SubscriptionEditScreen(
                 }
             }
             ReminderModePicker(selected = reminderMode, onSelect = { reminderMode = it })
+            if (reminderMode != ReminderMode.NONE) {
+                InkTimePickerField(
+                    label = "Reminder time",
+                    selectedTime = remindTime,
+                    onTimeSelected = { remindTime = it },
+                )
+            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -342,7 +354,11 @@ fun SubscriptionEditScreen(
                             nextDueEpochDay = anchor.toEpochDay(),
                             createdAt = clock.millis(),
                         )
-                        val nextDue = if (existing == null) anchor.toEpochDay() else base.nextDueEpochDay
+                        val nextDue = if (existing == null || existing?.anchorEpochDay != anchor.toEpochDay()) {
+                            anchor.toEpochDay()
+                        } else {
+                            base.nextDueEpochDay
+                        }
                         repository.save(
                             base.copy(
                                 name = name.trim(),
@@ -353,6 +369,7 @@ fun SubscriptionEditScreen(
                                 anchorEpochDay = anchor.toEpochDay(),
                                 nextDueEpochDay = nextDue,
                                 remindDaysBefore = remindDaysBefore,
+                                remindTime = SubscriptionReminderTime.localTimeToMinutes(remindTime),
                                 reminderModeCode = reminderMode.code,
                                 active = active,
                             ),

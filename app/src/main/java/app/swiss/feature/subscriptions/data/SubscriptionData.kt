@@ -26,11 +26,11 @@ import app.swiss.feature.home.ToolId
 import app.swiss.feature.spend.data.SpendRepository
 import app.swiss.feature.spend.data.TransactionEntity
 import app.swiss.feature.spend.domain.SpendKind
+import app.swiss.feature.subscriptions.domain.SubscriptionReminderTime
 import kotlinx.coroutines.flow.Flow
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
-import java.time.LocalTime
 import java.time.ZoneId
 
 @Entity(tableName = "subscriptions")
@@ -217,10 +217,11 @@ class SubscriptionRepository(
         )
     }
 
-    private fun reminderInstant(sub: SubscriptionEntity): Instant {
-        val remindDate = LocalDate.ofEpochDay(sub.nextDueEpochDay).minusDays(sub.remindDaysBefore.toLong())
-        val hour = (sub.remindTime / 60).coerceIn(0, 23)
-        val minute = (sub.remindTime % 60).coerceIn(0, 59)
-        return remindDate.atTime(LocalTime.of(hour, minute)).atZone(ZoneId.systemDefault()).toInstant()
-    }
+    private fun reminderInstant(sub: SubscriptionEntity): Instant =
+        SubscriptionReminderTime.triggerInstant(
+            nextDueEpochDay = sub.nextDueEpochDay,
+            remindDaysBefore = sub.remindDaysBefore,
+            remindTimeMinutes = sub.remindTime,
+            zone = ZoneId.systemDefault(),
+        )
 }

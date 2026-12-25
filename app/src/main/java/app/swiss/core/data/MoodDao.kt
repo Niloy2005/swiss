@@ -11,6 +11,9 @@ interface MoodDao {
     @Query("SELECT * FROM moods WHERE epochDay BETWEEN :startDay AND :endDay ORDER BY epochDay ASC")
     fun observeRange(startDay: Long, endDay: Long): Flow<List<MoodEntity>>
 
+    @Query("SELECT * FROM moods WHERE epochDay = :epochDay LIMIT 1")
+    suspend fun getByDay(epochDay: Long): MoodEntity?
+
     @Query("SELECT * FROM moods ORDER BY epochDay DESC")
     suspend fun getAll(): List<MoodEntity>
 

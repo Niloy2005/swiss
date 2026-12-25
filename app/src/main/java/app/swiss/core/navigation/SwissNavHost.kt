@@ -90,6 +90,7 @@ fun SwissNavHost(
                 snapshot = settingsSnapshot,
                 settings = container.settings,
                 backupRepository = container.backupRepository,
+                reminderScheduler = container.reminderScheduler,
                 clock = container.clock,
                 onCustomizeHome = { navigator.push(Route.CustomizeHome) },
                 onOpenWrapped = { ym -> navigator.push(Route.MonthlyWrapped(ym)) },

@@ -83,19 +83,31 @@ fun HomeScreen(
         today.format(DateTimeFormatter.ofPattern("EEEE · d MMM", Locale.US)).uppercase(Locale.US)
     }
 
-    // Live data for Home subtitles + Daily Vibe
-    val moods by container.vibeRepository.observeLastSevenDays().collectAsStateWithLifecycle(initialValue = emptyList())
-    val tasks by container.taskRepository.observeAll().collectAsStateWithLifecycle(initialValue = emptyList())
-    val habits by container.habitRepository.observeActive().collectAsStateWithLifecycle(initialValue = emptyList())
-    val habitChecks by container.habitRepository.observeAllChecks().collectAsStateWithLifecycle(initialValue = emptyList())
+    // Live data for Home subtitles + Daily Vibe (remember Flow instances so recompositions don't restart collection)
     val dayStart = remember(today) { today.atStartOfDay(zone).toInstant().toEpochMilli() }
-    val focusSec by container.focusRepository.observeTodayFocusSeconds(dayStart).collectAsStateWithLifecycle(initialValue = 0)
-    val countdowns by container.countdownRepository.observeAll().collectAsStateWithLifecycle(initialValue = emptyList())
-    val txns by container.spendRepository.observeTransactions().collectAsStateWithLifecycle(initialValue = emptyList())
-    val splitGroups by container.splitRepository.observeGroups().collectAsStateWithLifecycle(initialValue = emptyList())
-    val subs by container.subscriptionRepository.observeAll().collectAsStateWithLifecycle(initialValue = emptyList())
-    val notes by container.notesRepository.observeAllNotes().collectAsStateWithLifecycle(initialValue = emptyList())
-    val tallies by container.tallyRepository.observeAll().collectAsStateWithLifecycle(initialValue = emptyList())
+    val moodsFlow = remember(container, today) { container.vibeRepository.observeLastSevenDays() }
+    val tasksFlow = remember(container) { container.taskRepository.observeAll() }
+    val habitsFlow = remember(container) { container.habitRepository.observeActive() }
+    val habitChecksFlow = remember(container) { container.habitRepository.observeAllChecks() }
+    val focusSecFlow = remember(container, dayStart) { container.focusRepository.observeTodayFocusSeconds(dayStart) }
+    val countdownsFlow = remember(container) { container.countdownRepository.observeAll() }
+    val txnsFlow = remember(container) { container.spendRepository.observeTransactions() }
+    val splitGroupsFlow = remember(container) { container.splitRepository.observeGroups() }
+    val subsFlow = remember(container) { container.subscriptionRepository.observeAll() }
+    val notesFlow = remember(container) { container.notesRepository.observeAllNotes() }
+    val talliesFlow = remember(container) { container.tallyRepository.observeAll() }
+
+    val moods by moodsFlow.collectAsStateWithLifecycle(initialValue = emptyList())
+    val tasks by tasksFlow.collectAsStateWithLifecycle(initialValue = emptyList())
+    val habits by habitsFlow.collectAsStateWithLifecycle(initialValue = emptyList())
+    val habitChecks by habitChecksFlow.collectAsStateWithLifecycle(initialValue = emptyList())
+    val focusSec by focusSecFlow.collectAsStateWithLifecycle(initialValue = 0)
+    val countdowns by countdownsFlow.collectAsStateWithLifecycle(initialValue = emptyList())
+    val txns by txnsFlow.collectAsStateWithLifecycle(initialValue = emptyList())
+    val splitGroups by splitGroupsFlow.collectAsStateWithLifecycle(initialValue = emptyList())
+    val subs by subsFlow.collectAsStateWithLifecycle(initialValue = emptyList())
+    val notes by notesFlow.collectAsStateWithLifecycle(initialValue = emptyList())
+    val tallies by talliesFlow.collectAsStateWithLifecycle(initialValue = emptyList())
 
     val subtitles = remember(tasks, habits, habitChecks, focusSec, countdowns, txns, splitGroups, subs, notes, tallies, settings) {
         val now = Instant.now(clock)
@@ -223,16 +235,13 @@ fun HomeScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text("HOW'S TODAY?", style = SwissTheme.typography.label, color = colors.inkMuted)
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                             (6L downTo 0L).forEach { offset ->
                                 val d = today.minusDays(offset)
                                 val entry = moodsByDay[d.toEpochDay()]
                                 Box(
                                     modifier = Modifier
-                                        .size(10.dp)
                                         .clip(CircleShape)
-                                        .background(if (entry != null) colors.ink else colors.surface)
-                                        .border(1.dp, if (entry != null) colors.ink else colors.hairline, CircleShape)
                                         .clickable {
                                             val fmt = DateTimeFormatter.ofPattern("d MMM", Locale.US)
                                             inspectedDotText = if (entry != null) {
@@ -240,8 +249,18 @@ fun HomeScreen(
                                             } else {
                                                 "${d.format(fmt)}: No mood logged"
                                             }
-                                        },
-                                )
+                                        }
+                                        .padding(4.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(10.dp)
+                                            .clip(CircleShape)
+                                            .background(if (entry != null) colors.ink else colors.surface)
+                                            .border(1.dp, if (entry != null) colors.ink else colors.hairline, CircleShape),
+                                    )
+                                }
                             }
                         }
                     }

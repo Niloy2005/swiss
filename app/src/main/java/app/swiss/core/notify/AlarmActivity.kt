@@ -61,12 +61,14 @@ class AlarmActivity : ComponentActivity() {
                     snoozeMinutes = snapshot.snoozeMinutes,
                     isSubscription = key?.source == ReminderSource.SUBSCRIPTION,
                     onDismiss = {
+                        AlarmRinger.stop()
                         if (key != null) {
                             sendBroadcast(ReminderReceiver.dismissIntent(this, key, title, text))
                         }
                         finish()
                     },
                     onSnooze = {
+                        AlarmRinger.stop()
                         if (key != null) {
                             sendBroadcast(ReminderReceiver.snoozeIntent(this, key, title, text))
                         }
@@ -75,6 +77,13 @@ class AlarmActivity : ComponentActivity() {
                 )
             }
         }
+    }
+
+    override fun onDestroy() {
+        if (isFinishing) {
+            AlarmRinger.stop()
+        }
+        super.onDestroy()
     }
 
     private fun configureLockScreenWindow() {

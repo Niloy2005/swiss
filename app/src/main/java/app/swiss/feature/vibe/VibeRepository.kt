@@ -13,6 +13,11 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
+object MoodToggle {
+    fun nextMood(current: Mood?, tapped: Mood): Mood? =
+        if (current == tapped) null else tapped
+}
+
 class VibeRepository(
     private val dao: MoodDao,
     private val clock: Clock,
@@ -23,14 +28,16 @@ class VibeRepository(
         return dao.observeRange(today - 6L, today)
     }
 
-    suspend fun toggleToday(mood: Mood) {
+    suspend fun toggleToday(mood: Mood): Mood? {
         val today = LocalDate.now(clock).toEpochDay()
-        val existing = dao.getAll().firstOrNull { it.epochDay == today }
-        if (existing?.moodCode == mood.code) {
+        val current = dao.getByDay(today)?.let { Mood.fromCode(it.moodCode) }
+        val next = MoodToggle.nextMood(current, mood)
+        if (next == null) {
             dao.deleteByDay(today)
         } else {
-            dao.upsert(MoodEntity(epochDay = today, moodCode = mood.code, updatedAt = clock.millis()))
+            dao.upsert(MoodEntity(epochDay = today, moodCode = next.code, updatedAt = clock.millis()))
         }
+        return next
     }
 
     override suspend fun search(query: String, limit: Int): List<SearchHit> {

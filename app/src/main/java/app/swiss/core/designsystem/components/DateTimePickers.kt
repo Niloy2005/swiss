@@ -228,3 +228,95 @@ fun InkDateTimePickerDialog(
         )
     }
 }
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun InkTimePickerField(
+    label: String,
+    selectedTime: LocalTime,
+    onTimeSelected: (LocalTime) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = SwissTheme.colors
+    var showDialog by remember { mutableStateOf(false) }
+    val displayFmt = remember { DateTimeFormatter.ofPattern("hh:mm a", Locale.US) }
+
+    Column(modifier = modifier.fillMaxWidth()) {
+        Text(
+            text = label.uppercase(Locale.US),
+            style = SwissTheme.typography.label,
+            color = colors.inkMuted,
+        )
+        Spacer(Modifier.height(8.dp))
+        InkCard(
+            modifier = Modifier.fillMaxWidth(),
+            onClick = { showDialog = true },
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = selectedTime.format(displayFmt),
+                    style = SwissTheme.typography.title,
+                    color = colors.ink,
+                )
+                Text(
+                    text = "Pick time",
+                    style = SwissTheme.typography.bodySmall,
+                    color = colors.inkMuted,
+                )
+            }
+        }
+    }
+
+    if (showDialog) {
+        val timeState = rememberTimePickerState(
+            initialHour = selectedTime.hour,
+            initialMinute = selectedTime.minute,
+            is24Hour = false,
+        )
+        AlertDialog(
+            onDismissRequest = { showDialog = false },
+            containerColor = colors.surface,
+            titleContentColor = colors.ink,
+            title = { Text("Pick reminder time", style = SwissTheme.typography.headline) },
+            text = {
+                TimePicker(
+                    state = timeState,
+                    colors = TimePickerDefaults.colors(
+                        clockDialColor = colors.background,
+                        selectorColor = colors.inverseBg,
+                        containerColor = colors.surface,
+                        periodSelectorBorderColor = colors.hairline,
+                        clockDialSelectedContentColor = colors.inverseInk,
+                        clockDialContentColor = colors.ink,
+                        periodSelectorSelectedContainerColor = colors.inverseBg,
+                        periodSelectorContainerColor = colors.background,
+                        periodSelectorSelectedContentColor = colors.inverseInk,
+                        periodSelectorContentColor = colors.inkMuted,
+                        timeSelectorSelectedContainerColor = colors.inverseBg,
+                        timeSelectorContainerColor = colors.background,
+                        timeSelectorSelectedContentColor = colors.inverseInk,
+                        timeSelectorContentColor = colors.ink,
+                    ),
+                )
+            },
+            confirmButton = {
+                InkButton(
+                    text = "Set",
+                    onClick = {
+                        onTimeSelected(LocalTime.of(timeState.hour, timeState.minute))
+                        showDialog = false
+                    },
+                    style = InkButtonStyle.FILLED,
+                )
+            },
+            dismissButton = {
+                InkButton(text = "Cancel", onClick = { showDialog = false }, style = InkButtonStyle.TEXT)
+            },
+        )
+    }
+}

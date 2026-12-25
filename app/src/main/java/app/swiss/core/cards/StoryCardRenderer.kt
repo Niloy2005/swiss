@@ -1,5 +1,7 @@
 package app.swiss.core.cards
 
+import android.app.Activity
+import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -7,6 +9,7 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
+import android.widget.Toast
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.FileProvider
 import app.swiss.core.designsystem.SwissColors
@@ -326,18 +329,34 @@ object StoryCardRenderer {
     }
 
     private fun shareBitmap(context: Context, bmp: Bitmap, fileName: String, chooserTitle: String) {
-        val dir = File(context.cacheDir, "cards").apply { mkdirs() }
-        val file = File(dir, fileName)
-        FileOutputStream(file).use { out ->
-            bmp.compress(Bitmap.CompressFormat.PNG, 100, out)
+        runCatching {
+            require(bmp.width > 0 && bmp.height > 0) { "Empty card bitmap" }
+            val dir = File(context.cacheDir, "cards").apply { mkdirs() }
+            val file = File(dir, fileName)
+            try {
+                FileOutputStream(file).use { out ->
+                    check(bmp.compress(Bitmap.CompressFormat.PNG, 100, out)) { "PNG compression failed" }
+                    out.flush()
+                }
+            } finally {
+                bmp.recycle()
+            }
+            check(file.exists() && file.length() > 0L) { "Card PNG file not written" }
+            val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                type = "image/png"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                clipData = ClipData.newRawUri(fileName, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            val chooser = Intent.createChooser(intent, chooserTitle).apply {
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                if (context !is Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(chooser)
+        }.onFailure {
+            if (!bmp.isRecycled) bmp.recycle()
+            Toast.makeText(context, "Could not generate share card", Toast.LENGTH_SHORT).show()
         }
-        bmp.recycle()
-        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            type = "image/png"
-            putExtra(Intent.EXTRA_STREAM, uri)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
-        context.startActivity(Intent.createChooser(intent, chooserTitle))
     }
 }
