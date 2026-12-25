@@ -2,6 +2,7 @@ package app.swiss.feature.tasks.ui
 
 import android.Manifest
 import android.os.Build
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
@@ -409,9 +410,10 @@ fun TaskEditScreen(
 
             if (showDateTimePicker) {
                 val initZdt = dueAtMillis?.let { Instant.ofEpochMilli(it).atZone(zone) }
+                val defaultFutureTime = LocalTime.now(clock).plusMinutes(5).withSecond(0).withNano(0)
                 InkDateTimePickerDialog(
                     initialDate = initZdt?.toLocalDate() ?: LocalDate.now(clock),
-                    initialTime = initZdt?.toLocalTime() ?: LocalTime.of(9, 0),
+                    initialTime = initZdt?.toLocalTime() ?: defaultFutureTime,
                     onConfirm = { date, time ->
                         dueAtMillis = date.atTime(time).atZone(zone).toInstant().toEpochMilli()
                         showDateTimePicker = false
@@ -433,6 +435,19 @@ fun TaskEditScreen(
                         }
                     },
                 )
+                if (reminderMode != ReminderMode.NONE) {
+                    val isFuture = dueAtMillis!! > clock.millis()
+                    val previewFmt = remember { DateTimeFormatter.ofPattern("EEE, d MMM · hh:mm a", Locale.US) }
+                    Text(
+                        text = if (isFuture) {
+                            "${reminderMode.label} will fire: ${Instant.ofEpochMilli(dueAtMillis!!).atZone(zone).format(previewFmt)}"
+                        } else {
+                            "Deadline is in the past — pick a future time for ${reminderMode.label.lowercase(Locale.US)}"
+                        },
+                        style = SwissTheme.typography.bodySmall,
+                        color = if (isFuture) SwissTheme.colors.inkMuted else SwissTheme.colors.ink,
+                    )
+                }
             }
 
             Spacer(Modifier.height(8.dp))
@@ -449,15 +464,27 @@ fun TaskEditScreen(
                     }
                     scope.launch {
                         val base = existing ?: TaskEntity(title = "", createdAt = clock.millis())
+                        val dueChanged = base.dueAt != dueAtMillis
                         repository.save(
                             base.copy(
                                 title = title.trim(),
                                 notes = notes.trim().takeIf { it.isNotEmpty() },
                                 priorityCode = priority.code,
                                 dueAt = dueAtMillis,
+                                snoozedUntil = if (dueChanged) null else base.snoozedUntil,
                                 reminderModeCode = if (dueAtMillis != null) reminderMode.code else ReminderMode.NONE.code,
                             ),
                         )
+                        val due = dueAtMillis
+                        if (due != null && reminderMode != ReminderMode.NONE) {
+                            val msg = if (due > clock.millis()) {
+                                val fmt = DateTimeFormatter.ofPattern("d MMM · hh:mm a", Locale.US)
+                                "${reminderMode.label} set for ${Instant.ofEpochMilli(due).atZone(zone).format(fmt)}"
+                            } else {
+                                "Saved · Deadline is in the past"
+                            }
+                            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                        }
                         onBack()
                     }
                 },

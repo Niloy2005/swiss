@@ -1,5 +1,6 @@
 package app.swiss.feature.subscriptions.ui
 
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -50,6 +52,7 @@ import app.swiss.core.designsystem.components.InkScaffold
 import app.swiss.core.designsystem.components.InkTextField
 import app.swiss.core.designsystem.components.InkTimePickerField
 import app.swiss.core.designsystem.components.ReminderModePicker
+import app.swiss.core.designsystem.components.SectionHeader
 import app.swiss.core.designsystem.components.SegmentedToggle
 import app.swiss.core.designsystem.components.SwipeToDeleteRow
 import app.swiss.core.designsystem.icons.SwissIcons
@@ -66,6 +69,8 @@ import kotlinx.coroutines.launch
 import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.util.Locale
 import kotlin.math.roundToLong
@@ -79,18 +84,36 @@ fun SubscriptionsScreen(
     onEdit: (Long) -> Unit,
     onBack: () -> Unit,
 ) {
-    val subs by repository.observeAll().collectAsStateWithLifecycle(initialValue = emptyList())
+    val subsFlow = remember(repository) { repository.observeAll() }
+    val subs by subsFlow.collectAsStateWithLifecycle(initialValue = emptyList())
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
     val snackbarHostState = remember { SnackbarHostState() }
     val today = remember(clock) { LocalDate.now(clock) }
     val colors = SwissTheme.colors
+    val shortDateFmt = remember { DateTimeFormatter.ofPattern("d MMM", Locale.US) }
 
     val activeExpenses = remember(subs) { subs.filter { it.active && SpendKind.fromCode(it.kindCode) == SpendKind.EXPENSE } }
     val monthlyExpense = remember(activeExpenses) {
         activeExpenses.sumOf { Recurrence.monthlyEquivalentMinor(it.amountMinor, Cadence.fromCode(it.cadenceCode), it.interval) }
     }
     val yearlyExpense = monthlyExpense * 12L
+
+    val dueSubs = remember(subs, today) {
+        subs.filter { sub ->
+            if (!sub.active) return@filter false
+            val daysLeft = ChronoUnit.DAYS.between(today, LocalDate.ofEpochDay(sub.nextDueEpochDay))
+            daysLeft <= sub.remindDaysBefore.coerceAtLeast(0).toLong()
+        }
+    }
+    val upcomingSubs = remember(subs, today) {
+        subs.filter { sub ->
+            if (!sub.active) return@filter false
+            val daysLeft = ChronoUnit.DAYS.between(today, LocalDate.ofEpochDay(sub.nextDueEpochDay))
+            daysLeft > sub.remindDaysBefore.coerceAtLeast(0).toLong()
+        }
+    }
+    val pausedSubs = remember(subs) { subs.filter { !it.active } }
 
     InkScaffold(
         title = "Subscriptions",
@@ -148,81 +171,155 @@ fun SubscriptionsScreen(
                         )
                     }
                 } else {
-                    items(subs, key = { it.id }) { sub ->
-                        val nextDue = LocalDate.ofEpochDay(sub.nextDueEpochDay)
-                        val daysLeft = ChronoUnit.DAYS.between(today, nextDue)
-                        val overdue = daysLeft < 0L && sub.active
-                        val dueText = when {
-                            !sub.active -> "Paused"
-                            daysLeft < 0L -> "Overdue ${-daysLeft}d"
-                            daysLeft == 0L -> "Due today"
-                            daysLeft == 1L -> "Due tomorrow"
-                            else -> "Due in ${daysLeft}d"
+                    if (dueSubs.isNotEmpty()) {
+                        item(key = "hdr_due") { SectionHeader(title = "Due now (${dueSubs.size})") }
+                        items(dueSubs, key = { "due_${it.id}" }) { sub ->
+                            SubscriptionCardRow(
+                                sub = sub,
+                                today = today,
+                                shortDateFmt = shortDateFmt,
+                                settings = settings,
+                                showMarkPaid = true,
+                                onEdit = { onEdit(sub.id) },
+                                onDelete = { scope.launch { repository.delete(sub.id) } },
+                                onMarkPaid = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    scope.launch {
+                                        val nextDate = Recurrence.nextDue(
+                                            anchor = LocalDate.ofEpochDay(sub.anchorEpochDay),
+                                            cadence = Cadence.fromCode(sub.cadenceCode),
+                                            interval = sub.interval,
+                                            after = LocalDate.ofEpochDay(sub.nextDueEpochDay),
+                                        )
+                                        repository.markPaid(sub.id)
+                                        snackbarHostState.showSnackbar("Paid · Next due ${nextDate.format(shortDateFmt)}")
+                                    }
+                                },
+                            )
                         }
+                    }
 
-                        SwipeToDeleteRow(onDelete = { scope.launch { repository.delete(sub.id) } }) {
-                            InkCard(
-                                modifier = Modifier.fillMaxWidth(),
-                                onClick = { onEdit(sub.id) },
-                            ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(sub.name, style = SwissTheme.typography.title, color = colors.ink)
-                                        Spacer(Modifier.height(2.dp))
-                                        Text(
-                                            "${Cadence.fromCode(sub.cadenceCode).label} · ${LocalDate.ofEpochDay(sub.anchorEpochDay).dayOfMonth}th",
-                                            style = SwissTheme.typography.bodySmall,
-                                            color = colors.inkMuted,
-                                        )
-                                    }
-                                    Text(
-                                        MoneyFormatter.format(sub.amountMinor, settings.currency, settings.hideAmounts),
-                                        style = SwissTheme.typography.numeral,
-                                        color = colors.ink,
-                                    )
-                                }
-                                Spacer(Modifier.height(10.dp))
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(CircleShape)
-                                            .background(if (overdue) colors.inverseBg else colors.background)
-                                            .padding(horizontal = 10.dp, vertical = 4.dp),
-                                    ) {
-                                        Text(
-                                            text = dueText,
-                                            style = SwissTheme.typography.bodySmall,
-                                            color = if (overdue) colors.inverseInk else colors.inkMuted,
-                                        )
-                                    }
-                                    if (sub.active) {
-                                        InkButton(
-                                            text = "Mark Paid",
-                                            style = InkButtonStyle.OUTLINE,
-                                            onClick = {
-                                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                scope.launch {
-                                                    repository.markPaid(sub.id)
-                                                    snackbarHostState.showSnackbar("Logged in Spend & advanced due date")
-                                                }
-                                            },
-                                        )
-                                    }
-                                }
-                            }
+                    if (upcomingSubs.isNotEmpty()) {
+                        item(key = "hdr_upcoming") { SectionHeader(title = "Upcoming · Paid (${upcomingSubs.size})") }
+                        items(upcomingSubs, key = { "up_${it.id}" }) { sub ->
+                            SubscriptionCardRow(
+                                sub = sub,
+                                today = today,
+                                shortDateFmt = shortDateFmt,
+                                settings = settings,
+                                showMarkPaid = false,
+                                onEdit = { onEdit(sub.id) },
+                                onDelete = { scope.launch { repository.delete(sub.id) } },
+                                onMarkPaid = {},
+                            )
+                        }
+                    }
+
+                    if (pausedSubs.isNotEmpty()) {
+                        item(key = "hdr_paused") { SectionHeader(title = "Paused (${pausedSubs.size})") }
+                        items(pausedSubs, key = { "paused_${it.id}" }) { sub ->
+                            SubscriptionCardRow(
+                                sub = sub,
+                                today = today,
+                                shortDateFmt = shortDateFmt,
+                                settings = settings,
+                                showMarkPaid = false,
+                                onEdit = { onEdit(sub.id) },
+                                onDelete = { scope.launch { repository.delete(sub.id) } },
+                                onMarkPaid = {},
+                            )
                         }
                     }
                 }
             }
             SnackbarHost(hostState = snackbarHostState, modifier = Modifier.align(Alignment.BottomCenter))
+        }
+    }
+}
+
+@Composable
+private fun SubscriptionCardRow(
+    sub: SubscriptionEntity,
+    today: LocalDate,
+    shortDateFmt: DateTimeFormatter,
+    settings: AppSettingsSnapshot,
+    showMarkPaid: Boolean,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+    onMarkPaid: () -> Unit,
+) {
+    val colors = SwissTheme.colors
+    val nextDue = LocalDate.ofEpochDay(sub.nextDueEpochDay)
+    val daysLeft = ChronoUnit.DAYS.between(today, nextDue)
+    val overdue = daysLeft < 0L && sub.active
+    val dueText = when {
+        !sub.active -> "Paused"
+        daysLeft < 0L -> "Overdue ${-daysLeft}d"
+        daysLeft == 0L -> "Due today"
+        daysLeft == 1L -> "Due tomorrow"
+        else -> "Next · ${nextDue.format(shortDateFmt)} (${daysLeft}d)"
+    }
+    val mode = ReminderMode.fromCode(sub.reminderModeCode)
+    val timeStr = SubscriptionReminderTime.minutesToLocalTime(sub.remindTime)
+        .format(DateTimeFormatter.ofPattern("hh:mm a", Locale.US))
+    val cadenceInfo = buildString {
+        append("${Cadence.fromCode(sub.cadenceCode).label} · ${LocalDate.ofEpochDay(sub.anchorEpochDay).dayOfMonth}th")
+        if (sub.active && mode != ReminderMode.NONE) {
+            append(" · ${mode.label} $timeStr")
+        }
+    }
+
+    SwipeToDeleteRow(onDelete = onDelete) {
+        InkCard(
+            modifier = Modifier.fillMaxWidth(),
+            onClick = onEdit,
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(sub.name, style = SwissTheme.typography.title, color = colors.ink)
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        cadenceInfo,
+                        style = SwissTheme.typography.bodySmall,
+                        color = colors.inkMuted,
+                    )
+                }
+                Text(
+                    MoneyFormatter.format(sub.amountMinor, settings.currency, settings.hideAmounts),
+                    style = SwissTheme.typography.numeral,
+                    color = colors.ink,
+                )
+            }
+            Spacer(Modifier.height(10.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(if (overdue) colors.inverseBg else colors.background)
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                ) {
+                    Text(
+                        text = dueText,
+                        style = SwissTheme.typography.bodySmall,
+                        color = if (overdue) colors.inverseInk else colors.inkMuted,
+                    )
+                }
+                if (showMarkPaid) {
+                    InkButton(
+                        text = "Mark Paid",
+                        style = InkButtonStyle.OUTLINE,
+                        onClick = onMarkPaid,
+                    )
+                }
+            }
         }
     }
 }
@@ -235,8 +332,13 @@ fun SubscriptionEditScreen(
     clock: Clock,
     onBack: () -> Unit,
 ) {
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val colors = SwissTheme.colors
+    val zone = ZoneId.systemDefault()
+    val defaultTime = remember(clock) {
+        LocalTime.now(clock).plusMinutes(5).withSecond(0).withNano(0)
+    }
     var existing by remember { mutableStateOf<SubscriptionEntity?>(null) }
     var name by remember { mutableStateOf("") }
     var amountText by remember { mutableStateOf("") }
@@ -244,8 +346,8 @@ fun SubscriptionEditScreen(
     var cadence by remember { mutableStateOf(Cadence.MONTHLY) }
     var intervalText by remember { mutableStateOf("1") }
     var anchorDate by remember { mutableStateOf(LocalDate.now(clock)) }
-    var remindDaysBefore by remember { mutableStateOf(1) }
-    var remindTime by remember { mutableStateOf(SubscriptionReminderTime.minutesToLocalTime(SubscriptionReminderTime.DEFAULT_MINUTES)) }
+    var remindDaysBefore by remember { mutableStateOf(0) }
+    var remindTime by remember { mutableStateOf(defaultTime) }
     var reminderMode by remember { mutableStateOf(ReminderMode.NOTIFICATION) }
     var active by remember { mutableStateOf(true) }
 
@@ -322,6 +424,23 @@ fun SubscriptionEditScreen(
                     selectedTime = remindTime,
                     onTimeSelected = { remindTime = it },
                 )
+                val previewTrigger = SubscriptionReminderTime.triggerInstant(
+                    nextDueEpochDay = anchorDate.toEpochDay(),
+                    remindDaysBefore = remindDaysBefore,
+                    remindTimeMinutes = SubscriptionReminderTime.localTimeToMinutes(remindTime),
+                    zone = zone,
+                )
+                val previewFmt = remember { DateTimeFormatter.ofPattern("EEE, d MMM · hh:mm a", Locale.US) }
+                val isFuture = previewTrigger.toEpochMilli() > clock.millis()
+                Text(
+                    text = if (isFuture) {
+                        "${reminderMode.label} will fire: ${previewTrigger.atZone(zone).format(previewFmt)}"
+                    } else {
+                        "Reminder time is in the past — pick a future date or time"
+                    },
+                    style = SwissTheme.typography.bodySmall,
+                    color = if (isFuture) colors.inkMuted else colors.ink,
+                )
             }
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -359,21 +478,35 @@ fun SubscriptionEditScreen(
                         } else {
                             base.nextDueEpochDay
                         }
-                        repository.save(
-                            base.copy(
-                                name = name.trim(),
-                                amountMinor = amt,
-                                kindCode = kind.code,
-                                cadenceCode = cadence.code,
-                                interval = interval,
-                                anchorEpochDay = anchor.toEpochDay(),
+                        val savedEntity = base.copy(
+                            name = name.trim(),
+                            amountMinor = amt,
+                            kindCode = kind.code,
+                            cadenceCode = cadence.code,
+                            interval = interval,
+                            anchorEpochDay = anchor.toEpochDay(),
+                            nextDueEpochDay = nextDue,
+                            remindDaysBefore = remindDaysBefore,
+                            remindTime = SubscriptionReminderTime.localTimeToMinutes(remindTime),
+                            reminderModeCode = reminderMode.code,
+                            active = active,
+                        )
+                        repository.save(savedEntity)
+                        if (active && reminderMode != ReminderMode.NONE) {
+                            val trigger = SubscriptionReminderTime.triggerInstant(
                                 nextDueEpochDay = nextDue,
                                 remindDaysBefore = remindDaysBefore,
-                                remindTime = SubscriptionReminderTime.localTimeToMinutes(remindTime),
-                                reminderModeCode = reminderMode.code,
-                                active = active,
-                            ),
-                        )
+                                remindTimeMinutes = savedEntity.remindTime,
+                                zone = zone,
+                            )
+                            val msg = if (trigger.toEpochMilli() > clock.millis()) {
+                                val fmt = DateTimeFormatter.ofPattern("d MMM · hh:mm a", Locale.US)
+                                "${reminderMode.label} set for ${trigger.atZone(zone).format(fmt)}"
+                            } else {
+                                "Saved · Reminder time is in the past"
+                            }
+                            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                        }
                         onBack()
                     }
                 },
