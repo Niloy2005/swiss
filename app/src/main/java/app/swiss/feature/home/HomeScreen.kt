@@ -90,8 +90,9 @@ fun HomeScreen(
     val splitGroups by container.splitRepository.observeGroups().collectAsStateWithLifecycle(initialValue = emptyList())
     val subs by container.subscriptionRepository.observeAll().collectAsStateWithLifecycle(initialValue = emptyList())
     val notes by container.notesRepository.observeAllNotes().collectAsStateWithLifecycle(initialValue = emptyList())
+    val tallies by container.tallyRepository.observeAll().collectAsStateWithLifecycle(initialValue = emptyList())
 
-    val subtitles = remember(tasks, habits, habitChecks, focusSec, countdowns, txns, splitGroups, subs, notes, settings) {
+    val subtitles = remember(tasks, habits, habitChecks, focusSec, countdowns, txns, splitGroups, subs, notes, tallies, settings) {
         val now = Instant.now(clock)
         val todayTasks = tasks.count { TaskBuckets.bucketOf(TaskBucketInput(it.done, it.dueAt), now, zone) == TaskBucket.TODAY }
         val overdueTasks = tasks.count { TaskBuckets.bucketOf(TaskBucketInput(it.done, it.dueAt), now, zone) == TaskBucket.OVERDUE }
@@ -130,6 +131,18 @@ fun HomeScreen(
             "Next: ${nextSub.name} · ${if (d <= 0) "due" else "in ${d}d"}"
         } else "No active bills"
 
+        val tallySub = when {
+            tallies.isEmpty() -> "0 counters"
+            tallies.size == 1 -> {
+                val t = tallies.first()
+                if (t.target != null && t.target > 0) "${t.name} · ${t.count}/${t.target}" else "${t.name} · ${t.count}"
+            }
+            else -> {
+                val top = tallies.first()
+                if (top.target != null && top.target > 0) "${top.name} · ${top.count}/${top.target}" else "${tallies.size} counters"
+            }
+        }
+
         mapOf(
             ToolId.TASKS to tasksSub,
             ToolId.HABITS to habitsSub,
@@ -139,6 +152,7 @@ fun HomeScreen(
             ToolId.SPLIT to "${splitGroups.size} groups",
             ToolId.SUBSCRIPTIONS to subsSub,
             ToolId.NOTES to "${notes.size} notes",
+            ToolId.TALLY to tallySub,
         )
     }
 

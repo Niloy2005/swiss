@@ -19,6 +19,7 @@ import app.swiss.feature.qr.data.QrRepository
 import app.swiss.feature.spend.data.SpendRepository
 import app.swiss.feature.split.data.SplitRepository
 import app.swiss.feature.subscriptions.data.SubscriptionRepository
+import app.swiss.feature.tally.data.TallyRepository
 import app.swiss.feature.tasks.data.TaskRepository
 import app.swiss.feature.vault.data.VaultRepository
 import app.swiss.feature.vibe.VibeRepository
@@ -76,6 +77,9 @@ class AppContainer(context: Context) {
     val vaultRepository: VaultRepository by lazy {
         VaultRepository(database.vaultDao())
     }
+    val tallyRepository: TallyRepository by lazy {
+        TallyRepository(database.tallyDao(), clock)
+    }
     val vibeRepository: VibeRepository by lazy {
         VibeRepository(database.moodDao(), clock)
     }
@@ -96,6 +100,7 @@ class AppContainer(context: Context) {
                 splitRepository,
                 habitRepository,
                 qrRepository,
+                tallyRepository,
                 vibeRepository,
             )
         }

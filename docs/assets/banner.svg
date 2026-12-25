@@ -9,7 +9,7 @@
 
   <!-- Editorial title -->
   <text x="192" y="142" fill="#ECE8DF" font-family="Georgia, 'Times New Roman', serif" font-size="56" letter-spacing="-1">Swiss</text>
-  <text x="192" y="178" fill="#9A958B" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="20">11 everyday tools in one 100% offline, monochrome Ink &amp; Paper workspace for Android.</text>
+  <text x="192" y="178" fill="#9A958B" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="20">12 everyday tools in one 100% offline, monochrome Ink &amp; Paper workspace for Android.</text>
 
   <!-- Minimalist stat pills -->
   <g transform="translate(192, 208)">

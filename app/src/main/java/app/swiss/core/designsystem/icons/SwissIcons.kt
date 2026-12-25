@@ -226,4 +226,14 @@ object SwissIcons {
             moveTo(12f, 14.5f); lineTo(12f, 16.8f)
         }
     }
+
+    val Tally: ImageVector by lazy {
+        strokeIcon("Tally") {
+            moveTo(5.5f, 6f); lineTo(5.5f, 18f)
+            moveTo(9.5f, 6f); lineTo(9.5f, 18f)
+            moveTo(13.5f, 6f); lineTo(13.5f, 18f)
+            moveTo(17.5f, 6f); lineTo(17.5f, 18f)
+            moveTo(4f, 16f); lineTo(20f, 8f)
+        }
+    }
 }

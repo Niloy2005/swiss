@@ -8,7 +8,7 @@ Swiss is a single-module (`:app`) native Android application written in **Kotlin
 - **UI:** Jetpack Compose (`foundation` + `material3`), custom hand-drawn monochrome `ImageVector` icons, single-activity (`MainActivity : FragmentActivity`)
 - **Navigation:** Typed `Route` sealed interface with a lightweight `Navigator` back stack persisted via `Saver`
 - **Dependency Injection:** Manual constructor injection via `AppContainer` (`SwissApp.kt`)
-- **Persistence:** Room (SQLite + KSP, 19 entities) for structured tool data; `SharedPreferences` exposed as reactive `Flow`s for settings
+- **Persistence:** Room (SQLite + KSP, 20 entities, explicit `Migration(1, 2)`) for structured tool data; `SharedPreferences` exposed as reactive `Flow`s for settings
 - **Reminders:** `AlarmManager` (`setExactAndAllowWhileIdle` for notifications, `setAlarmClock` for Doze-exempt alarms), `ReminderReceiver`, lock-screen `AlarmActivity`, and `BootReceiver`
 - **Security:** Android Keystore AES-256-GCM (`Crypto.kt`), `BiometricPrompt` (`BiometricGate.kt`), `FLAG_SECURE` window protection, and 30-second sensitive clipboard auto-clear
 - **QR Generation:** Pure-Java ZXing `core` (`QRCodeWriter`) rendered directly to Canvas and 1024px PNG via `FileProvider`
@@ -34,7 +34,7 @@ app/src/main/java/app/swiss/
 │  └─ time/                  # Recurrence (clamping, leap-year repeats) & DeadlinePresets
 └─ feature/
    ├─ home/  search/  settings/  vibe/
-   ├─ tasks/  habits/  focus/  countdowns/
+   ├─ tasks/  habits/  focus/  countdowns/  tally/
    ├─ spend/  split/  subscriptions/
    └─ notes/  qr/  calculators/  vault/
 ```

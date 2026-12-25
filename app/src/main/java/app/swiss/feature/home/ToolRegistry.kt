@@ -25,6 +25,7 @@ object ToolRegistry {
         ToolId.QR to ToolDescriptor(ToolId.QR, "QR Generator", SwissIcons.Qr, Route.Qr, "Generate a code"),
         ToolId.CALCULATORS to ToolDescriptor(ToolId.CALCULATORS, "Calculators", SwissIcons.Calculators, Route.Calculators, "EMI · SIP · Tip · Units · Date"),
         ToolId.VAULT to ToolDescriptor(ToolId.VAULT, "Vault", SwissIcons.Vault, Route.Vault, "Locked"),
+        ToolId.TALLY to ToolDescriptor(ToolId.TALLY, "Tally", SwissIcons.Tally, Route.Tally, "0 counters"),
     )
 
     fun descriptorFor(id: ToolId): ToolDescriptor =

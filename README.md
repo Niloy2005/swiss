@@ -28,7 +28,7 @@ No ads. No accounts. No trackers. No Firebase. **Zero `INTERNET` permission** â€
 
 ---
 
-## 11 Built-In Tools
+## 12 Built-In Tools
 
 ### Productivity
 | Tool | What It Does |
@@ -37,6 +37,7 @@ No ads. No accounts. No trackers. No Firebase. **Zero `INTERNET` permission** â€
 | **Habit Tracker** | Interactive 7-day dot strip, current & best streak tracking, **1/week Streak Freeze** (long-press a missed day), weekly completion percentage, and plain-text streak sharing. |
 | **Focus Timer** | Monochrome Canvas dial ring, `15 / 25 / 45 / 60m` presets, custom session labels, daily goal progress bar, optional auto-start 5-minute break, background completion alerts, and a built-in **Stopwatch & Lap Timer** (centiseconds, fastest/slowest lap markers, persists across app restarts). |
 | **Event Countdowns** | Days until trips, exams, or birthdays with leap-year-safe annual repeats (`Feb 29 â†’ Feb 28`), pin to top, text sharing, and one-tap **Send to Tasks**. |
+| **Tally / Multi-Counter** | Track daily or open counters (water, reps, pages) with custom step sizes, optional target progress bars, automatic midnight reset, and swipe-to-delete with Undo. |
 
 ### Money (Bangladeshi Taka `à§³` Default)
 | Tool | What It Does |

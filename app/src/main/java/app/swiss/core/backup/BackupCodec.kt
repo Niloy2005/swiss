@@ -24,6 +24,7 @@ data class BackupSnapshot(
     val checklistItems: List<BackupChecklistItem> = emptyList(),
     val qrHistory: List<BackupQrHistory> = emptyList(),
     val moods: List<BackupMood> = emptyList(),
+    val tallies: List<BackupTally> = emptyList(),
 )
 
 data class BackupTask(
@@ -121,11 +122,22 @@ data class BackupNote(
 data class BackupChecklistItem(val id: Long, val noteId: Long, val text: String, val checked: Boolean, val sortOrder: Int)
 data class BackupQrHistory(val id: Long, val type: String, val payload: String, val label: String?, val createdAt: Long)
 data class BackupMood(val epochDay: Long, val mood: String, val updatedAt: Long)
+data class BackupTally(
+    val id: Long,
+    val name: String,
+    val count: Int,
+    val step: Int,
+    val target: Int?,
+    val dailyReset: Boolean,
+    val lastResetEpochDay: Long,
+    val sortOrder: Int,
+    val createdAt: Long,
+)
 
 object BackupCodec {
     const val APP_ID = "swiss"
     const val FORMAT_VERSION = 1
-    const val DB_VERSION = 1
+    const val DB_VERSION = 2
 
     fun encode(snapshot: BackupSnapshot): String {
         val root = JSONObject()
@@ -279,6 +291,18 @@ object BackupCodec {
         })
         root.put("moods", arrayOfObjects(snapshot.moods) { m ->
             JSONObject().put("epochDay", m.epochDay).put("mood", m.mood).put("updatedAt", m.updatedAt)
+        })
+        root.put("tallies", arrayOfObjects(snapshot.tallies) { t ->
+            JSONObject()
+                .put("id", t.id)
+                .put("name", t.name)
+                .put("count", t.count)
+                .put("step", t.step)
+                .putOpt("target", t.target)
+                .put("dailyReset", t.dailyReset)
+                .put("lastResetEpochDay", t.lastResetEpochDay)
+                .put("sortOrder", t.sortOrder)
+                .put("createdAt", t.createdAt)
         })
 
         return root.toString(2)
@@ -468,6 +492,19 @@ object BackupCodec {
             },
             moods = mapArray(root, "moods") { o ->
                 BackupMood(o.getLong("epochDay"), o.getString("mood"), o.getLong("updatedAt"))
+            },
+            tallies = mapArray(root, "tallies") { o ->
+                BackupTally(
+                    id = o.getLong("id"),
+                    name = o.getString("name"),
+                    count = o.getInt("count"),
+                    step = o.getInt("step"),
+                    target = if (!o.has("target") || o.isNull("target")) null else o.getInt("target"),
+                    dailyReset = o.getBoolean("dailyReset"),
+                    lastResetEpochDay = o.getLong("lastResetEpochDay"),
+                    sortOrder = o.getInt("sortOrder"),
+                    createdAt = o.getLong("createdAt"),
+                )
             },
         )
     }

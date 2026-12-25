@@ -11,7 +11,8 @@ enum class ToolId(val code: String, val title: String) {
     NOTES("notes", "Notes"),
     QR("qr", "QR Generator"),
     CALCULATORS("calculators", "Calculators"),
-    VAULT("vault", "Vault");
+    VAULT("vault", "Vault"),
+    TALLY("tally", "Tally");
 
     companion object {
         fun fromCode(code: String): ToolId? = entries.firstOrNull { it.code == code }

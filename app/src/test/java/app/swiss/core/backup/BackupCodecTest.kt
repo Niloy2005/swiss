@@ -29,6 +29,7 @@ class BackupCodecTest {
             checklistItems = listOf(BackupChecklistItem(1L, 1L, "Item 1", false, 0)),
             qrHistory = listOf(BackupQrHistory(1L, "url", "https://example.com", null, 100L)),
             moods = listOf(BackupMood(20000L, "locked_in", 100L)),
+            tallies = listOf(BackupTally(1L, "Water", 5, 1, 8, true, 20000L, 0, 100L)),
         )
 
         val encoded = BackupCodec.encode(original)
@@ -44,5 +45,22 @@ class BackupCodecTest {
         assertTrue(newer.isFailure)
         assertTrue(newer.exceptionOrNull()?.message?.contains("newer") == true)
         assertTrue(BackupCodec.decode("{not json").isFailure)
+    }
+
+    @Test
+    fun decodesV1BackupWithoutTalliesKey() {
+        val v1Json = """
+            {
+              "app": "swiss",
+              "formatVersion": 1,
+              "dbVersion": 1,
+              "exportedAt": "2026-12-25T12:00:00+06:00",
+              "settings": {"theme.palette": "paper"},
+              "tasks": []
+            }
+        """.trimIndent()
+        val decoded = BackupCodec.decode(v1Json)
+        assertTrue(decoded.isSuccess)
+        assertEquals(emptyList<BackupTally>(), decoded.getOrThrow().tallies)
     }
 }

@@ -21,6 +21,7 @@ import app.swiss.feature.split.data.SplitGroupEntity
 import app.swiss.feature.split.data.SplitMemberEntity
 import app.swiss.feature.split.data.SplitShareEntity
 import app.swiss.feature.subscriptions.data.SubscriptionEntity
+import app.swiss.feature.tally.data.TallyEntity
 import app.swiss.feature.tasks.data.TaskEntity
 import java.time.Clock
 import java.time.ZonedDateTime
@@ -94,6 +95,9 @@ class BackupRepository(
             moods = db.moodDao().getAll().map {
                 BackupMood(it.epochDay, it.moodCode, it.updatedAt)
             },
+            tallies = db.tallyDao().getAll().map {
+                BackupTally(it.id, it.name, it.count, it.step, it.target, it.dailyReset, it.lastResetEpochDay, it.sortOrder, it.createdAt)
+            },
         )
         return BackupCodec.encode(snapshot)
     }
@@ -118,6 +122,7 @@ class BackupRepository(
             db.notesDao().deleteAllNotes()
             db.qrDao().deleteAll()
             db.moodDao().deleteAll()
+            db.tallyDao().deleteAll()
 
             db.taskDao().insertAll(snapshot.tasks.map {
                 TaskEntity(it.id, it.title, it.notes, it.priority, it.dueAt, it.reminderMode, it.done, it.doneAt, it.snoozedUntil, it.createdAt)
@@ -176,6 +181,9 @@ class BackupRepository(
             })
             db.moodDao().insertAll(snapshot.moods.map {
                 MoodEntity(it.epochDay, it.mood, it.updatedAt)
+            })
+            db.tallyDao().insertAll(snapshot.tallies.map {
+                TallyEntity(it.id, it.name, it.count, it.step, it.target, it.dailyReset, it.lastResetEpochDay, it.sortOrder, it.createdAt)
             })
         }
         settings.importBackupMap(snapshot.settings)

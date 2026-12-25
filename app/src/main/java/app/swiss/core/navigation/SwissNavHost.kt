@@ -38,6 +38,8 @@ import app.swiss.feature.split.ui.SplitGroupDetailScreen
 import app.swiss.feature.split.ui.SplitGroupsScreen
 import app.swiss.feature.subscriptions.ui.SubscriptionEditScreen
 import app.swiss.feature.subscriptions.ui.SubscriptionsScreen
+import app.swiss.feature.tally.ui.TallyEditScreen
+import app.swiss.feature.tally.ui.TallyScreen
 import app.swiss.feature.tasks.ui.TaskEditScreen
 import app.swiss.feature.tasks.ui.TasksScreen
 import app.swiss.feature.vault.ui.VaultEditScreen
@@ -270,6 +272,20 @@ fun SwissNavHost(
             is Route.VaultEdit -> VaultEditScreen(
                 entryId = route.id,
                 repository = container.vaultRepository,
+                clock = container.clock,
+                onBack = { navigator.pop() },
+            )
+
+            Route.Tally -> TallyScreen(
+                repository = container.tallyRepository,
+                onAdd = { navigator.push(Route.TallyEdit(null)) },
+                onEdit = { navigator.push(Route.TallyEdit(it)) },
+                onBack = { navigator.pop() },
+            )
+
+            is Route.TallyEdit -> TallyEditScreen(
+                tallyId = route.id,
+                repository = container.tallyRepository,
                 clock = container.clock,
                 onBack = { navigator.pop() },
             )

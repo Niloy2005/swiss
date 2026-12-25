@@ -38,6 +38,9 @@ sealed interface Route {
     data object Vault : Route
     data class VaultEdit(val id: Long? = null) : Route
 
+    data object Tally : Route
+    data class TallyEdit(val id: Long? = null) : Route
+
     data class AlarmRing(val reminderKey: String) : Route
 
     companion object {
@@ -68,6 +71,8 @@ sealed interface Route {
             Calculators -> "calculators"
             Vault -> "vault"
             is VaultEdit -> "vault_edit:${route.id ?: ""}"
+            Tally -> "tally"
+            is TallyEdit -> "tally_edit:${route.id ?: ""}"
             is AlarmRing -> "alarm_ring:${route.reminderKey}"
         }
 
@@ -106,6 +111,8 @@ sealed interface Route {
                 "calculators" -> Calculators
                 "vault" -> Vault
                 "vault_edit" -> VaultEdit(parts.getOrNull(1)?.toLongOrNull())
+                "tally" -> Tally
+                "tally_edit" -> TallyEdit(parts.getOrNull(1)?.toLongOrNull())
                 "alarm_ring" -> AlarmRing(parts.drop(1).joinToString(":"))
                 else -> Home
             }
