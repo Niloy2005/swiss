@@ -138,17 +138,19 @@ fun TallyScreen(
                                             Text(meta, style = SwissTheme.typography.bodySmall, color = colors.inkMuted)
                                         }
                                     }
-                                    Row(verticalAlignment = Alignment.Baseline) {
+                                    Row(verticalAlignment = Alignment.Bottom) {
                                         Text(
                                             text = tally.count.toString(),
                                             style = SwissTheme.typography.numeralLarge,
                                             color = colors.ink,
+                                            modifier = Modifier.alignByBaseline(),
                                         )
                                         if (tally.target != null && tally.target > 0) {
                                             Text(
                                                 text = " / ${tally.target}",
                                                 style = SwissTheme.typography.numeral,
                                                 color = colors.inkMuted,
+                                                modifier = Modifier.alignByBaseline(),
                                             )
                                         }
                                     }
