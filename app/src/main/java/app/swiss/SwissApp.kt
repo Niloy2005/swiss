@@ -12,6 +12,7 @@ import app.swiss.core.search.GlobalSearch
 import app.swiss.core.settings.Settings
 import app.swiss.feature.countdowns.data.CountdownRepository
 import app.swiss.feature.focus.data.FocusRepository
+import app.swiss.feature.focus.data.StopwatchStore
 import app.swiss.feature.habits.data.HabitRepository
 import app.swiss.feature.notes.data.NotesRepository
 import app.swiss.feature.qr.data.QrRepository
@@ -50,6 +51,9 @@ class AppContainer(context: Context) {
     }
     val focusRepository: FocusRepository by lazy {
         FocusRepository(appContext, database.focusDao(), reminderScheduler, clock)
+    }
+    val stopwatchStore: StopwatchStore by lazy {
+        StopwatchStore(appContext, clock)
     }
     val countdownRepository: CountdownRepository by lazy {
         CountdownRepository(database.countdownDao())

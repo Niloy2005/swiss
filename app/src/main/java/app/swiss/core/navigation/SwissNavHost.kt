@@ -137,6 +137,7 @@ fun SwissNavHost(
 
             Route.Focus -> FocusScreen(
                 repository = container.focusRepository,
+                stopwatchStore = container.stopwatchStore,
                 settings = container.settings,
                 snapshot = settingsSnapshot,
                 clock = container.clock,
