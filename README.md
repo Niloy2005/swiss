@@ -16,6 +16,9 @@ Native Kotlin &amp; Jetpack Compose · Zero ads, zero trackers, zero `INTERNET` 
 <a href="https://github.com/Niloy2005/swiss/releases/latest">
   <img src="https://img.shields.io/badge/DOWNLOAD-Swiss.apk-1A1A1A?style=for-the-badge&labelColor=F5F2EA" alt="Download Swiss.apk" />
 </a>
+<a href="https://github.com/Niloy2005/swiss/actions/workflows/android.yml">
+  <img src="https://img.shields.io/github/actions/workflow/status/Niloy2005/swiss/android.yml?branch=main&style=for-the-badge&label=CI&color=1A1A1A&labelColor=F5F2EA" alt="Android CI" />
+</a>
 <img src="https://img.shields.io/badge/APK-~2.2_MB-1A1A1A?style=for-the-badge&labelColor=F5F2EA" alt="~2.2 MB APK" />
 <img src="https://img.shields.io/badge/OFFLINE-100%25-1A1A1A?style=for-the-badge&labelColor=F5F2EA" alt="100% Offline" />
 <img src="https://img.shields.io/badge/ANDROID-8.0%2B-1A1A1A?style=for-the-badge&labelColor=F5F2EA" alt="Android 8.0+" />
@@ -34,11 +37,15 @@ Native Kotlin &amp; Jetpack Compose · Zero ads, zero trackers, zero `INTERNET` 
 <div align="center">
   <table>
     <tr>
-      <td align="center"><img src="docs/screenshots/home.png" alt="Home & Daily Vibe" width="168" /><br /><sub><b>Home &amp; Daily Vibe</b></sub></td>
-      <td align="center"><img src="docs/screenshots/tools.png" alt="All 12 Tools" width="168" /><br /><sub><b>All 12 Tools</b></sub></td>
-      <td align="center"><img src="docs/screenshots/spend.png" alt="Spend Tracker" width="168" /><br /><sub><b>Spend Tracker</b></sub></td>
-      <td align="center"><img src="docs/screenshots/subscriptions.png" alt="Subscriptions & Alarms" width="168" /><br /><sub><b>Subscriptions &amp; Alarms</b></sub></td>
-      <td align="center"><img src="docs/screenshots/tasks.png" alt="Tasks" width="168" /><br /><sub><b>Task Reminders</b></sub></td>
+      <td align="center"><img src="docs/screenshots/01-home.png" width="220" alt="Home & Daily Vibe" /><br /><sub><b>Home &amp; Daily Vibe</b></sub></td>
+      <td align="center"><img src="docs/screenshots/02-tools.png" width="220" alt="All 12 Tools" /><br /><sub><b>All 12 Tools</b></sub></td>
+      <td align="center"><img src="docs/screenshots/03-spend.png" width="220" alt="Spend Tracker" /><br /><sub><b>Spend Tracker</b></sub></td>
+    </tr>
+  </table>
+  <table>
+    <tr>
+      <td align="center"><img src="docs/screenshots/04-subscriptions.png" width="220" alt="Subscriptions & Alarms" /><br /><sub><b>Subscriptions &amp; Alarms</b></sub></td>
+      <td align="center"><img src="docs/screenshots/05-tasks.png" width="220" alt="Task Reminders" /><br /><sub><b>Task Reminders</b></sub></td>
     </tr>
   </table>
 </div>
@@ -137,5 +144,24 @@ Swiss explicitly strips `INTERNET` and `ACCESS_NETWORK_STATE` from the merged re
 | **Unit Tests** | JVM unit tests covering split math, date clamping, streaks, task buckets, spend summaries, finance/unit/date formulas, stopwatch laps, tally reset, mood toggle, subscription reminder times, QR payloads, password generation, monthly wrapped, and JSON backup round-trips |
 
 Full technical overview lives in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+</details>
+
+<details>
+<summary><strong>Build from Source &amp; Verify Zero Internet Permission</strong></summary>
+
+<br />
+
+```bash
+git clone https://github.com/Niloy2005/swiss.git
+cd swiss
+gradle testDebugUnitTest assembleRelease
+```
+
+Verify the built APK requests **zero** `INTERNET` or `ACCESS_NETWORK_STATE` permissions:
+
+```bash
+aapt2 dump permissions app/build/outputs/apk/release/app-release-unsigned.apk
+```
 
 </details>
